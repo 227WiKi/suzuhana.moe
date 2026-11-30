@@ -21,6 +21,7 @@ interface UserData {
 interface InstagramGridProps {
   posts: InstagramPost[];
   userData: UserData;
+  initialPostId?: string;
 }
 
 interface MediaFrameSize {
@@ -34,6 +35,21 @@ const MAX_DIALOG_WIDTH = 1200;
 const STACKED_MIN_DIALOG_WIDTH = 420;
 const DESKTOP_MIN_MEDIA_HEIGHT = 420;
 const MOBILE_MIN_MEDIA_HEIGHT = 300;
+
+export function getInstagramPostElementId(postId: string) {
+  return `ig-post-${postId}`;
+}
+
+// Mirror the open post in the URL (?post=<id>) without a server round trip,
+// so the address bar can be copied as a direct link to the post.
+function syncPostParam(postId: string | null) {
+  const url = new URL(window.location.href);
+  if (postId) url.searchParams.set("post", postId);
+  else url.searchParams.delete("post");
+  if (url.href !== window.location.href) {
+    window.history.replaceState(window.history.state, "", url);
+  }
+}
 
 function getPostMedia(post: InstagramPost): InstagramMediaItem[] {
   if (post.media?.length) return post.media;
@@ -92,9 +108,13 @@ function GridItem({ post, onClick }: { post: InstagramPost; onClick: () => void 
   );
 }
 
-export default function InstagramGrid({ posts, userData }: InstagramGridProps) {
-  const [selectedPost, setSelectedPost] = useState<InstagramPost | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+export default function InstagramGrid({ posts, userData, initialPostId }: InstagramGridProps) {
+  // Deep link (?post=<id>): start with that post's dialog open. Its tile is
+  // scrolled into view and flashed when the dialog is closed.
+  const [selectedPost, setSelectedPost] = useState<InstagramPost | null>(
+    () => posts.find((post) => post.id === initialPostId) ?? null,
+  );
+  const [isDialogOpen, setIsDialogOpen] = useState(() => selectedPost !== null);
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
   const [[, direction], setPage] = useState([0, 0]);
   const [isMediaLoading, setIsMediaLoading] = useState(false);
@@ -102,6 +122,7 @@ export default function InstagramGrid({ posts, userData }: InstagramGridProps) {
   const [dialogWidth, setDialogWidth] = useState<number | null>(null);
   const [isDialogSizeReady, setIsDialogSizeReady] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const highlightOnCloseRef = useRef<string | null>(selectedPost?.id ?? null);
 
   useEffect(() => () => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -120,10 +141,20 @@ export default function InstagramGrid({ posts, userData }: InstagramGridProps) {
     setMediaFrameSize(null);
     setDialogWidth(null);
     setIsDialogSizeReady(false);
+    syncPostParam(post.id);
   };
 
   const closePost = () => {
     setIsDialogOpen(false);
+    syncPostParam(null);
+    const highlightId = highlightOnCloseRef.current;
+    highlightOnCloseRef.current = null;
+    if (highlightId) {
+      const element = document.getElementById(getInstagramPostElementId(highlightId));
+      element?.scrollIntoView({ block: "center", behavior: "auto" });
+      element?.classList.add("highlight-pulse");
+      setTimeout(() => element?.classList.remove("highlight-pulse"), 2000);
+    }
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     closeTimerRef.current = setTimeout(() => {
       setSelectedPost(null);
@@ -225,7 +256,9 @@ export default function InstagramGrid({ posts, userData }: InstagramGridProps) {
     <>
       <div className="grid grid-cols-3 gap-2 md:gap-4 py-4 font-sans">
         {posts.map((post) => (
-          <GridItem key={post.id} post={post} onClick={() => openPost(post)} />
+          <div key={post.id} id={getInstagramPostElementId(post.id)} className="scroll-mt-24 rounded-xl">
+            <GridItem post={post} onClick={() => openPost(post)} />
+          </div>
         ))}
       </div>
 

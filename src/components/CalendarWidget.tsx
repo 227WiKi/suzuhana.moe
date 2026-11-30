@@ -69,6 +69,7 @@ export default function CalendarWidget({
 
     const params = new URLSearchParams(searchParams.toString());
     params.set("date", dateKey);
+    params.delete("post");
     router.push(`?${params.toString()}`, { scroll: false });
   };
 

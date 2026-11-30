@@ -85,6 +85,7 @@ export default function ArchiveFilterBar({
   const navigateWithFilters = (nextFilters: ArchiveFilters) => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("date");
+    params.delete("post");
     params.delete("from");
     params.delete("to");
     params.delete("order");

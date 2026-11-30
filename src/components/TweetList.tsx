@@ -195,9 +195,10 @@ export default function TweetList({
   useEffect(() => {
     const handleScrollToTop = (event: Event) => {
       event.preventDefault();
-      if (searchParams.has("date")) {
+      if (searchParams.has("date") || searchParams.has("post")) {
         const params = new URLSearchParams(searchParams.toString());
         params.delete("date");
+        params.delete("post");
         const query = params.toString();
         router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
       }

@@ -290,6 +290,7 @@ const getTweetPageCached = cache(async (
   from: string,
   to: string,
   order: ArchiveFilters["order"],
+  targetPostId: string,
 ): Promise<ArchivePage<Tweet>> => {
   const tweets = applyArchiveFilters(
     await getTweets(slug),
@@ -301,7 +302,15 @@ const getTweetPageCached = cache(async (
   let end = Math.min(start + limit, tweets.length);
   let targetId: string | undefined;
 
-  if (offset === 0 && targetDate) {
+  const postIndex = offset === 0 && targetPostId
+    ? tweets.findIndex((tweet) => tweet.id === targetPostId)
+    : -1;
+
+  if (postIndex >= 0) {
+    targetId = tweets[postIndex].id;
+    start = postIndex;
+    end = Math.min(start + limit, tweets.length);
+  } else if (offset === 0 && targetDate) {
     const normalizedDate = targetDate.substring(0, 10);
     const targetIndex = tweets.findIndex((tweet) => (
       order === "asc"
@@ -331,6 +340,7 @@ export function getTweetPage(
   limit = 20,
   targetDate = "",
   inputFilters: ArchiveFilters = DEFAULT_ARCHIVE_FILTERS,
+  targetPostId = "",
 ) {
   const filters = normalizeArchiveFilters(inputFilters);
   return getTweetPageCached(
@@ -341,6 +351,7 @@ export function getTweetPage(
     filters.from,
     filters.to,
     filters.order,
+    targetPostId,
   );
 }
 

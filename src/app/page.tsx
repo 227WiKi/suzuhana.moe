@@ -66,7 +66,7 @@ async function getFeedPool(members: ArchiveUserSummary[]) {
       return [{
         key: `x-${tweet.id}`,
         slug: member.slug,
-        href: `/${member.slug}/tweets?date=${tweet.date.slice(0, 10)}`,
+        href: `/${member.slug}/tweets?post=${encodeURIComponent(tweet.id)}`,
         tweet: { ...tweet, text },
       }];
     });
@@ -80,7 +80,7 @@ async function getFeedPool(members: ArchiveUserSummary[]) {
       return [{
         key: `ig-${member.slug}-${post.id}`,
         slug: member.slug,
-        href: `/${member.slug}/instagram?from=${date}&to=${date}`,
+        href: `/${member.slug}/instagram?post=${encodeURIComponent(post.id)}`,
         post: { id: post.id, date, text, images: [image] },
       }];
     });

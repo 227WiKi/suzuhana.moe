@@ -15,7 +15,7 @@ import {
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ from?: string; to?: string; order?: string }>;
+  searchParams: Promise<{ post?: string; from?: string; to?: string; order?: string }>;
 }
 
 export default async function InstagramPage({ params, searchParams }: PageProps) {
@@ -57,7 +57,12 @@ export default async function InstagramPage({ params, searchParams }: PageProps)
 
       <FilteredArchiveResults filterKey={getArchiveFilterKey(filters)}>
         {filteredPosts.length > 0 ? (
-          <InstagramGrid posts={filteredPosts} userData={userData} />
+          <InstagramGrid
+            key={query.post || "grid"}
+            posts={filteredPosts}
+            userData={userData}
+            initialPostId={filteredPosts.some((post) => post.id === query.post) ? query.post : undefined}
+          />
         ) : (
           <ArchiveEmptyState message="没有符合该日期范围的 Instagram 贴文。" href={`/${slug}/instagram`} label="查看全部贴文" />
         )}

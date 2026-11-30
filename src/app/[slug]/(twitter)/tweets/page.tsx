@@ -7,17 +7,18 @@ import { getArchiveFilterKey, normalizeArchiveFilters } from '@/lib/archive-filt
 
 interface PageProps {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ date?: string; from?: string; to?: string; order?: string }>;
+  searchParams: Promise<{ date?: string; post?: string; from?: string; to?: string; order?: string }>;
 }
 
 export default async function TweetsPage({ params, searchParams }: PageProps) {
   const [{ slug }, query] = await Promise.all([params, searchParams]);
   const date = query.date ?? "";
+  const post = query.post ?? "";
   const filters = normalizeArchiveFilters(query);
 
   const [user, page, calendar] = await Promise.all([
     getUserData(slug, 'twitter'),
-    getTweetPage(slug, 0, 20, date, filters),
+    getTweetPage(slug, 0, 20, date, filters, post),
     getTweetCalendarData(slug),
   ]);
   if (!user) return notFound();
@@ -32,7 +33,7 @@ export default async function TweetsPage({ params, searchParams }: PageProps) {
       />
       <FilteredArchiveResults filterKey={getArchiveFilterKey(filters)}>
         <TweetList
-          key={`${date || "latest"}:${getArchiveFilterKey(filters)}`}
+          key={`${post ? `post-${post}` : date || "latest"}:${getArchiveFilterKey(filters)}`}
           initialTweets={page.items}
           initialOffset={page.startOffset ?? 0}
           initialPreviousOffset={page.previousOffset ?? null}
