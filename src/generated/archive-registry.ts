@@ -28,6 +28,15 @@ export const archiveRegistry: Record<string, MemberArchiveLoaders> = {
       "posts": () => import("../../data/kanae/instagram/posts.json"),
     },
   },
+  "luna": {
+    "profile": () => import("../../data/luna/profile.json"),
+    "timeline": () => import("../../data/luna/timeline.json"),
+    instagram: {
+      "user": () => import("../../data/luna/instagram/user.json"),
+      "meta": () => import("../../data/luna/instagram/meta.json"),
+      "posts": () => import("../../data/luna/instagram/posts.json"),
+    },
+  },
   "moe": {
     "profile": () => import("../../data/moe/profile.json"),
     "timeline": () => import("../../data/moe/timeline.json"),

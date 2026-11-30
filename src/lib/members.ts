@@ -53,6 +53,16 @@ export const MEMBERS: Member[] = [
     },
      bio: "分からない事ばかりの未熟者ですが全力で頑張ります。よろしくお願い致します。"
   },
+  {
+    name: "四条月",
+    slug: "luna",
+    avatar: "https://res.227wiki.eu.org/members/luna/profile/avatars/graduated.jpg",
+    accounts: {
+      instagram: 'luna.shijo',
+      blog: 'https://blog.227wiki.eu.org/categories/%E6%88%90%E5%91%98%E5%8D%9A%E5%AE%A2/%E5%9B%9B%E6%9D%A1%E6%9C%88/',
+    },
+    bio: "お月様のように皆さんを照らせる存在でありたいです"
+  },
 ];
 
 export function getMemberBySlug(slug: string): Member | undefined {

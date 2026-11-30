@@ -1,0 +1,38 @@
+[
+  {
+    "date": "2021",
+    "title": "加入 22/7",
+    "description": "报名参加 22/7 二期生甄选并合格。",
+    "type": "milestone"
+  },
+  {
+    "date": "2022-02-27",
+    "title": "初次亮相",
+    "description": "在ナナニジ House 中初次亮相。",
+    "type": "milestone"
+  },
+  {
+    "date": "2022-04-20",
+    "title": "角色决定",
+    "description": "在「14」东京追加公演上宣布担任「一之瀬蛍」的配音。",
+    "type": "milestone"
+  },
+  {
+    "date": "2024-08-03",
+    "title": "Instagram 开通",
+    "description": "开通 Instagram 账号。",
+    "type": "sns"
+  },
+  {
+    "date": "2025-06-24",
+    "title": "暂停活动",
+    "description": "因身体原因暂停 22/7 及相关活动。",
+    "type": "default"
+  },
+  {
+    "date": "2025-09-01",
+    "title": "结束活动",
+    "description": "因身体原因结束 22/7 活动。",
+    "type": "graduation"
+  }
+]
