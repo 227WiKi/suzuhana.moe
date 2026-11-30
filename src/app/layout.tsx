@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "@/generated/misans.css";
 import "./globals.css";
 import FloatingActions from "@/components/FloatingActions";
 import AppProviders from "@/components/AppProviders";

@@ -11,7 +11,7 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: [
-          '"LINE Seed JP"',       
+          '"MiSans Web"',
           '"PingFang SC"',        
           '"Hiragino Sans GB"',   
           '"Microsoft YaHei"',  
