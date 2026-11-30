@@ -10,7 +10,7 @@ export function WikiBannerCard({ slug, name, className = "" }: { slug: string; n
         <span className="text-lg font-bold">{name}</span>
       </span>
       <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-        在 22/7 WiKi 阅览<ArrowUpRight size={16} aria-hidden="true" />
+        在 22/7 WiKi 查看<ArrowUpRight size={16} aria-hidden="true" />
       </span>
     </a>
   );
@@ -23,7 +23,7 @@ export function WikiBoxCard({ slug, name, className = "" }: { slug: string; name
       <img src="/images/wiki-logo.svg" alt="22/7 WiKi" className="h-10 w-auto object-contain dark:brightness-0 dark:invert" />
       <span className="text-lg font-bold">更多{name}的信息</span>
       <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-        在 22/7 WiKi 阅览<ArrowUpRight size={16} aria-hidden="true" />
+        在 22/7 WiKi 查看<ArrowUpRight size={16} aria-hidden="true" />
       </span>
     </a>
   );
