@@ -17,8 +17,13 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'res.227wiki.eu.org',
-        pathname: '/archive/**',
+        hostname: 'cdn.suzuhana.moe',
+        pathname: '/instagram/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.suzuhana.moe',
+        pathname: '/x/**',
       },
       {
         protocol: 'https',

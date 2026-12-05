@@ -136,7 +136,7 @@ npm run generate:instagram -- \
   --output data/kanae/instagram \
   --screen-name __shiro227 \
   --name "白沢かなえ" \
-  --base-url https://res.227wiki.eu.org/archive/instagram/__shiro227
+  --base-url https://cdn.suzuhana.moe/instagram/__shiro227
 
 npm run archive:sync
 ```
@@ -156,7 +156,7 @@ npm run archive:sync
 
 数据类型与兼容格式见 [`src/lib/api.ts`](./src/lib/api.ts)。修改后运行 `npm run archive:sync`，**不要手动编辑生成的注册表**。
 
-媒体 JSON 保存完整 URL。当前归档路径为 `https://res.227wiki.eu.org/archive/x/<handle>/...` 与 `https://res.227wiki.eu.org/archive/instagram/<handle>/...`，文件名与路径大小写须与存储一致。
+媒体 JSON 保存完整 URL。当前归档路径为 `https://cdn.suzuhana.moe/x/<handle>/...` 与 `https://cdn.suzuhana.moe/instagram/<handle>/...`，文件名与路径大小写须与存储一致。
 
 ## 部署到 Cloudflare Workers
 

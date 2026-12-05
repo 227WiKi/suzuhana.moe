@@ -4,7 +4,7 @@ import { mkdir, readFile, readdir, rename, stat, writeFile } from "node:fs/promi
 import path from "node:path";
 import process from "node:process";
 
-const DEFAULT_ARCHIVE_ROOT = "https://res.227wiki.eu.org/archive/instagram";
+const DEFAULT_ARCHIVE_ROOT = "https://cdn.suzuhana.moe/instagram";
 const IMAGE_EXTENSIONS = new Set(["jpg", "jpeg", "png", "webp"]);
 const VIDEO_EXTENSIONS = new Set(["mp4", "mov", "m4v"]);
 const POST_FILE_PATTERN = /^(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_UTC)(?:_(\d+))?\.([^.]+)$/;
