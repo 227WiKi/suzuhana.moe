@@ -1,0 +1,36 @@
+.frame {
+  container-type: inline-size;
+}
+
+.mediaBackdrop {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center;
+  filter: blur(18px) brightness(0.55);
+  transform: scale(1.22);
+  pointer-events: none;
+}
+
+.frame media-controller:not(:fullscreen) {
+  background-color: transparent;
+}
+
+.frame :fullscreen video {
+  object-fit: contain;
+}
+
+@container (width < 22rem) {
+  .frame :is(media-time-display, media-pip-button),
+  .frame :global(.instagram-video-volume-range) {
+    display: none;
+  }
+}
+
+@container (width < 18rem) {
+  .frame media-time-range {
+    min-inline-size: 0;
+  }
+}
