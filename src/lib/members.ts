@@ -7,6 +7,7 @@ export interface Member {
   accounts: {
     twitter?: string;
     instagram?: string;
+    tiktok?: string;
     blog: string;
   };
 
@@ -62,6 +63,17 @@ export const MEMBERS: Member[] = [
       blog: 'https://blog.227wiki.eu.org/categories/%E6%88%90%E5%91%98%E5%8D%9A%E5%AE%A2/%E5%9B%9B%E6%9D%A1%E6%9C%88/',
     },
     bio: "お月様のように皆さんを照らせる存在でありたいです"
+  },
+  {
+    slug: "mao",
+    name: "麻丘真央",
+    avatar: "https://res.227wiki.eu.org/members/mao/profile/avatars/16th.jpg",
+    accounts: {
+      instagram: "asaoka_mao__",
+      tiktok: "mao_asaoka",
+      blog: "https://blog.227wiki.eu.org/categories/%E6%88%90%E5%91%98%E5%8D%9A%E5%AE%A2/%E9%BA%BB%E4%B8%98%E7%9C%9F%E5%A4%AE/",
+    },
+    bio: "家族には宇宙から旅行しに来ている妖精ちゃんと言われています。言い回しが少し変わっていて不思議らしいです。ナナニジファミリーとして皆さんと一緒に幸せになりたいです！応援よろしくお願いします！"
   },
 ];
 

@@ -27,6 +27,16 @@ const nextConfig: NextConfig = {
       },
       {
         protocol: 'https',
+        hostname: 'cdn.suzuhana.moe',
+        pathname: '/tiktok/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'cdn.suzuhana.moe',
+        pathname: '/xiaohongshu/**',
+      },
+      {
+        protocol: 'https',
         hostname: 'pbs.twimg.com',      
       },
     ],

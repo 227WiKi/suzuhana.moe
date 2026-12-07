@@ -9,6 +9,7 @@ export interface PlatformArchiveLoaders {
   tweets?: ArchiveJsonLoader;
   media_map?: ArchiveJsonLoader;
   posts?: ArchiveJsonLoader;
+  highlights?: ArchiveJsonLoader;
 }
 
 export interface MemberArchiveLoaders {
@@ -16,6 +17,8 @@ export interface MemberArchiveLoaders {
   timeline?: ArchiveJsonLoader;
   twitter?: PlatformArchiveLoaders;
   instagram?: PlatformArchiveLoaders;
+  tiktok?: PlatformArchiveLoaders;
+  xiaohongshu?: PlatformArchiveLoaders;
 }
 
 export const archiveRegistry: Record<string, MemberArchiveLoaders> = {
@@ -35,6 +38,26 @@ export const archiveRegistry: Record<string, MemberArchiveLoaders> = {
       "user": () => import("../../data/luna/instagram/user.json"),
       "meta": () => import("../../data/luna/instagram/meta.json"),
       "posts": () => import("../../data/luna/instagram/posts.json"),
+    },
+  },
+  "mao": {
+    "profile": () => import("../../data/mao/profile.json"),
+    "timeline": () => import("../../data/mao/timeline.json"),
+    instagram: {
+      "user": () => import("../../data/mao/instagram/user.json"),
+      "meta": () => import("../../data/mao/instagram/meta.json"),
+      "posts": () => import("../../data/mao/instagram/posts.json"),
+      "highlights": () => import("../../data/mao/instagram/highlights.json"),
+    },
+    tiktok: {
+      "user": () => import("../../data/mao/tiktok/user.json"),
+      "meta": () => import("../../data/mao/tiktok/meta.json"),
+      "posts": () => import("../../data/mao/tiktok/posts.json"),
+    },
+    xiaohongshu: {
+      "user": () => import("../../data/mao/xiaohongshu/user.json"),
+      "meta": () => import("../../data/mao/xiaohongshu/meta.json"),
+      "posts": () => import("../../data/mao/xiaohongshu/posts.json"),
     },
   },
   "moe": {

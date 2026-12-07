@@ -10,6 +10,9 @@ import {
 } from "./archive-filters";
 import { getAllMembers, getMemberBySlug } from "./members";
 
+export type ArchivePlatform = "twitter" | "instagram" | "tiktok" | "xiaohongshu";
+type LegacyArchivePlatform = "twitter" | "instagram";
+
 export interface Media {
   type: "photo" | "video";
   url: string;
@@ -74,6 +77,82 @@ export interface InstagramPost {
   text: string;
   images: string[];
   media?: InstagramMediaItem[];
+  in_grid?: boolean;
+  is_reel?: boolean;
+}
+
+export interface InstagramHighlightItem extends InstagramMediaItem {
+  id: string;
+  date: string;
+}
+
+export interface InstagramHighlight {
+  id: string;
+  title: string;
+  cover_url?: string;
+  updated_at?: string;
+  items: InstagramHighlightItem[];
+}
+
+export interface TikTokMention {
+  start: number;
+  end: number;
+  text: string;
+  handle?: string;
+  user_id?: string;
+}
+
+export interface TikTokPost {
+  id: string;
+  type: "video" | "slideshow";
+  is_pinned: boolean;
+  date: string;
+  text: string;
+  mentions?: TikTokMention[];
+  video_url?: string;
+  poster_url?: string;
+  images?: string[];
+  audio_url?: string;
+  duration?: number;
+  width?: number;
+  height?: number;
+  music?: { title: string; author: string };
+  stats?: { views?: number; likes?: number; comments?: number; shares?: number };
+}
+
+export interface TikTokUser {
+  name: string;
+  screen_name: string;
+  avatar: string;
+  bio: string;
+  verified: boolean;
+}
+
+export interface XiaohongshuUser {
+  name: string;
+  screen_name: string;
+  avatar: string;
+  bio: string;
+  verified: boolean;
+  ip_location?: string;
+}
+
+export type XiaohongshuMedia = {
+  url: string;
+  width?: number;
+  height?: number;
+} & ({ type: "image" } | { type: "video" | "live"; poster: string });
+
+export interface XiaohongshuPost {
+  id: string;
+  date: string;
+  type: "normal" | "video";
+  title: string;
+  text: string;
+  images: string[];
+  media: XiaohongshuMedia[];
+  tags: string[];
+  stats?: { likes?: number; comments?: number; shares?: number; collects?: number };
 }
 
 export interface ArchiveUser {
@@ -97,7 +176,7 @@ export interface ArchiveUserSummary {
   screen_name: string;
   avatar: string;
   bio: string;
-  accounts: ReturnType<typeof getAllMembers>[number]["accounts"];
+  accounts: ReturnType<typeof getAllMembers>[number]["accounts"] & { xiaohongshu?: string };
 }
 
 export interface MediaArchiveItem {
@@ -133,6 +212,7 @@ interface PlatformUser {
   stats?: {
     tweets?: number;
     posts?: number;
+    videos?: number;
     statuses_count?: number;
     following?: number;
     followers?: number;
@@ -168,13 +248,13 @@ async function loadJson<T>(loader: ArchiveJsonLoader): Promise<T> {
   return moduleValue<T>(await loader() as { default?: T } | T);
 }
 
-async function loadPlatformUser(slug: string, platform: "twitter" | "instagram") {
+async function loadPlatformUser(slug: string, platform: LegacyArchivePlatform) {
   const loader = archiveRegistry[slug]?.[platform]?.user;
   if (!loader) throw new Error(`${platform} user data is unavailable for ${slug}`);
   return loadJson<PlatformUser>(loader);
 }
 
-async function loadArchiveMeta(slug: string, platform: "twitter" | "instagram") {
+async function loadArchiveMeta(slug: string, platform: ArchivePlatform) {
   const loader = archiveRegistry[slug]?.[platform]?.meta;
   return loader ? loadJson<ArchiveMeta>(loader) : null;
 }
@@ -192,9 +272,9 @@ async function loadMediaMap(slug: string): Promise<Record<string, RawMediaMapIte
   return loader ? loadJson<Record<string, RawMediaMapItem>>(loader) : {};
 }
 
-export const getUserData = cache(async (
+const getLegacyUserData = cache(async (
   slug: string,
-  platform: "twitter" | "instagram" = "twitter",
+  platform: LegacyArchivePlatform,
 ): Promise<ArchiveUser | null> => {
   const member = getMemberBySlug(slug);
   if (!member) return null;
@@ -212,6 +292,7 @@ export const getUserData = cache(async (
 
   const fallbackCount = platformUser.stats?.tweets
     ?? platformUser.stats?.posts
+    ?? platformUser.stats?.videos
     ?? platformUser.stats?.statuses_count
     ?? 0;
   const postCount = meta?.count ?? fallbackCount;
@@ -227,6 +308,7 @@ export const getUserData = cache(async (
       || member.accounts[platform]
       || member.accounts.twitter
       || member.accounts.instagram
+      || member.accounts.tiktok
       || member.slug,
     stats: {
       tweets: postCount,
@@ -235,6 +317,30 @@ export const getUserData = cache(async (
     },
   };
 });
+
+const getTikTokUserData = cache(async (slug: string): Promise<TikTokUser | null> => {
+  const loader = archiveRegistry[slug]?.tiktok?.user;
+  if (!loader || !getMemberBySlug(slug)?.accounts.tiktok) return null;
+
+  try {
+    return await loadJson<TikTokUser>(loader);
+  } catch {
+    console.warn(`[API] User data not found for ${slug} on tiktok`);
+    return null;
+  }
+});
+
+export function getUserData(slug: string, platform: "tiktok"): Promise<TikTokUser | null>;
+export function getUserData(slug: string, platform: "xiaohongshu"): Promise<XiaohongshuUser | null>;
+export function getUserData(slug: string, platform?: LegacyArchivePlatform): Promise<ArchiveUser | null>;
+export function getUserData(slug: string, platform: ArchivePlatform): Promise<ArchiveUser | TikTokUser | XiaohongshuUser | null>;
+export function getUserData(slug: string, platform: ArchivePlatform = "twitter") {
+  switch (platform) {
+    case "tiktok": return getTikTokUserData(slug);
+    case "xiaohongshu": return getXiaohongshuArchive(slug).then((archive) => archive?.user ?? null);
+    default: return getLegacyUserData(slug, platform);
+  }
+}
 
 export const getTweets = cache(async (slug: string): Promise<Tweet[]> => {
   try {
@@ -413,16 +519,40 @@ export const getProfile = cache(async (slug: string): Promise<ProfileData | null
   }
 });
 
-export const getUsers = cache((): ArchiveUserSummary[] => (
-  getAllMembers().map((member) => ({
-    slug: member.slug,
-    name: member.name,
-    screen_name: member.accounts.twitter
-      || member.accounts.instagram
-      || member.slug,
-    avatar: member.avatar,
-    bio: member.bio || "",
-    accounts: member.accounts,
+export const getMemberProfile = cache(async (slug: string) => {
+  const member = getMemberBySlug(slug);
+  if (!member) return null;
+
+  const { twitter, instagram, tiktok } = member.accounts;
+  const [xiaohongshu, profile] = await Promise.all([
+    getUserData(slug, "xiaohongshu"),
+    getProfile(slug),
+  ]);
+  const profilePlatform = twitter ? "twitter" : tiktok && !instagram ? "tiktok" : "instagram";
+  const socialUser = xiaohongshu && !twitter && !instagram && !tiktok
+    ? xiaohongshu
+    : await getUserData(slug, profilePlatform);
+
+  return socialUser && profile ? { member, xiaohongshu, profile, socialUser } : null;
+});
+
+export const getUsers = cache(async (): Promise<ArchiveUserSummary[]> => (
+  Promise.all(getAllMembers().map(async (member) => {
+    const xiaohongshu = await getUserData(member.slug, "xiaohongshu");
+    return {
+      slug: member.slug,
+      name: member.name,
+      screen_name: member.accounts.twitter
+        || member.accounts.instagram
+        || member.accounts.tiktok
+        || member.slug,
+      avatar: member.avatar,
+      bio: member.bio || "",
+      accounts: {
+        ...member.accounts,
+        ...(xiaohongshu && { xiaohongshu: xiaohongshu.screen_name }),
+      },
+    };
   }))
 ));
 
@@ -462,5 +592,63 @@ export const getInstagramPosts = cache(async (slug: string): Promise<InstagramPo
   } catch {
     console.warn(`Instagram posts not found for ${slug}`);
     return [];
+  }
+});
+
+export const getInstagramHighlights = cache(async (slug: string): Promise<InstagramHighlight[]> => {
+  const loader = archiveRegistry[slug]?.instagram?.highlights;
+  if (!loader) return [];
+
+  try {
+    const highlights = await loadJson<InstagramHighlight[]>(loader);
+    return highlights.filter((highlight) => Array.isArray(highlight?.items) && highlight.items.length > 0);
+  } catch {
+    console.warn(`Instagram highlights could not be loaded for ${slug}`);
+    return [];
+  }
+});
+
+export const getTikTokPosts = cache(async (slug: string): Promise<TikTokPost[]> => {
+  const archive = archiveRegistry[slug]?.tiktok;
+  if (!archive?.posts || !archive.user || !getMemberBySlug(slug)?.accounts.tiktok) return [];
+
+  try {
+    return await loadJson<TikTokPost[]>(archive.posts);
+  } catch {
+    console.warn(`TikTok posts not found for ${slug}`);
+    return [];
+  }
+});
+
+export const getXiaohongshuArchive = cache(async (slug: string) => {
+  const archive = archiveRegistry[slug]?.xiaohongshu;
+  if (!archive?.user || !archive.posts || !getMemberBySlug(slug)) return null;
+
+  try {
+    const [user, posts, meta] = await Promise.all([
+      loadJson<XiaohongshuUser>(archive.user),
+      loadJson<XiaohongshuPost[]>(archive.posts),
+      loadArchiveMeta(slug, "xiaohongshu"),
+    ]);
+    if (!user || !Array.isArray(posts) || posts.length === 0) return null;
+
+    const mediaUrl = (url: string) => url.startsWith("./")
+      ? `/archive-media/xiaohongshu/${slug}/${url.slice(2)}`
+      : url;
+
+    return {
+      user: { ...user, avatar: user.avatar ? mediaUrl(user.avatar) : "" },
+      count: meta?.count ?? posts.length,
+      posts: posts.map((post): XiaohongshuPost => ({
+        ...post,
+        images: (post.images ?? []).map(mediaUrl),
+        media: (post.media ?? []).map((item) => item.type === "image"
+          ? { ...item, url: mediaUrl(item.url) }
+          : { ...item, url: mediaUrl(item.url), poster: item.poster ? mediaUrl(item.poster) : "" }),
+      })),
+    };
+  } catch {
+    console.warn(`Xiaohongshu archive could not be loaded for ${slug}`);
+    return null;
   }
 });

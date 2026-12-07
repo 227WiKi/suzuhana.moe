@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
-import { mkdir, readdir, rename, stat, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 const projectRoot = process.cwd();
 const dataRoot = path.join(projectRoot, "data");
@@ -11,7 +13,9 @@ const outputFile = path.join(projectRoot, "src/generated/archive-registry.ts");
 const rootFiles = ["profile.json", "timeline.json"];
 const platformFiles = {
   twitter: ["user.json", "meta.json", "tweets.json", "media_map.json"],
-  instagram: ["user.json", "meta.json", "posts.json"],
+  instagram: ["user.json", "meta.json", "posts.json", "highlights.json"],
+  tiktok: ["user.json", "meta.json", "posts.json"],
+  xiaohongshu: ["user.json", "meta.json", "posts.json"],
 };
 
 async function isFile(filename) {
@@ -59,7 +63,7 @@ async function buildMemberEntry(slug) {
   return loaderCount > 0 ? { lines, loaderCount } : null;
 }
 
-async function main() {
+export async function generateArchiveRegistry() {
   const entries = await readdir(dataRoot, { withFileTypes: true });
   const slugs = entries
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))
@@ -89,6 +93,7 @@ export interface PlatformArchiveLoaders {
   tweets?: ArchiveJsonLoader;
   media_map?: ArchiveJsonLoader;
   posts?: ArchiveJsonLoader;
+  highlights?: ArchiveJsonLoader;
 }
 
 export interface MemberArchiveLoaders {
@@ -96,6 +101,8 @@ export interface MemberArchiveLoaders {
   timeline?: ArchiveJsonLoader;
   twitter?: PlatformArchiveLoaders;
   instagram?: PlatformArchiveLoaders;
+  tiktok?: PlatformArchiveLoaders;
+  xiaohongshu?: PlatformArchiveLoaders;
 }
 
 export const archiveRegistry: Record<string, MemberArchiveLoaders> = {
@@ -103,14 +110,27 @@ ${memberEntries.join("\n")}
 };
 `;
 
+  const currentSource = await readFile(outputFile, "utf8").catch((error) => {
+    if (error.code === "ENOENT") return undefined;
+    throw error;
+  });
+  if (source === currentSource) return;
+
   await mkdir(path.dirname(outputFile), { recursive: true });
-  const temporaryFile = `${outputFile}.tmp`;
-  await writeFile(temporaryFile, source, "utf8");
-  await rename(temporaryFile, outputFile);
+  const temporaryFile = `${outputFile}.${randomUUID()}.tmp`;
+  try {
+    await writeFile(temporaryFile, source, "utf8");
+    await rename(temporaryFile, outputFile);
+  } catch (error) {
+    await rm(temporaryFile, { force: true });
+    throw error;
+  }
   console.log(`Generated archive registry for ${memberCount} members (${loaderCount} loaders).`);
 }
 
-main().catch((error) => {
-  console.error(`Archive registry generation failed: ${error.message}`);
-  process.exitCode = 1;
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  generateArchiveRegistry().catch((error) => {
+    console.error(`Archive registry generation failed: ${error.message}`);
+    process.exitCode = 1;
+  });
+}

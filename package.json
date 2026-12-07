@@ -5,8 +5,8 @@
   "scripts": {
     "archive:sync": "node scripts/generate-archive-registry.mjs",
     "fonts:sync": "node scripts/generate-misans-css.mjs",
-    "predev": "npm run fonts:sync && npm run archive:sync",
-    "dev": "next dev",
+    "predev": "npm run fonts:sync",
+    "dev": "node scripts/dev.mjs",
     "prebuild": "npm run fonts:sync && npm run archive:sync",
     "build": "next build",
     "prepreview": "npm run fonts:sync && npm run archive:sync",
