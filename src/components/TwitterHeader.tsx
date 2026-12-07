@@ -26,7 +26,7 @@ export default function TwitterHeader({ user, slug }: TwitterHeaderProps) {
       >
         <div className="flex min-w-0 flex-col gap-1">
           <span className="truncate text-xl font-bold leading-tight">{displayName}</span>
-          <span className="text-xs text-muted-foreground">{tweetCount} posts</span>
+          <span className="text-xs text-muted-foreground">{tweetCount} 条推文</span>
         </div>
       </div>
 
@@ -36,7 +36,7 @@ export default function TwitterHeader({ user, slug }: TwitterHeaderProps) {
                 {user.banner && (
                   <img
                     src={user.banner}
-                    alt="banner"
+                    alt="个人主页横幅"
                     className="w-full h-full object-cover"
                   />
                 )}

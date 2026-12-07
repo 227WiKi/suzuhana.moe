@@ -29,7 +29,7 @@ export function WikiBoxCard({ slug, name, className = "" }: { slug: string; name
   );
 }
 
-export function ProfileInfoCard({ profile, socialUser }: { profile: ProfileData; socialUser: ArchiveUser }) {
+export function ProfileInfoCard({ profile, socialUser }: { profile: ProfileData; socialUser: Pick<ArchiveUser, "screen_name"> }) {
   const specs = [
     { label: "状态", value: profile.status, icon: GraduationCap },
     { label: "角色", value: profile.character, icon: Ghost },
@@ -43,7 +43,7 @@ export function ProfileInfoCard({ profile, socialUser }: { profile: ProfileData;
     <div className="relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-3xl border border-border bg-card p-6 shadow-sm">
       {profile.assets.signature ? (
         <div className="pointer-events-none absolute -bottom-6 -right-6 -z-10 h-32 w-64 rotate-[-10deg] select-none opacity-10 grayscale mix-blend-multiply dark:opacity-20 dark:mix-blend-screen">
-          <img src={profile.assets.signature} alt={`${profile.name}のサイン`} className="h-full w-full object-contain dark:invert" />
+          <img src={profile.assets.signature} alt={`${profile.name}的签名`} className="h-full w-full object-contain dark:invert" />
         </div>
       ) : null}
       <h1 className="text-4xl font-black tracking-tight">{profile.name}</h1>
@@ -59,7 +59,7 @@ export function ProfileInfoCard({ profile, socialUser }: { profile: ProfileData;
         ))}
       </dl>
       <div className="mt-auto border-t border-border pt-6">
-        <h2 className="mb-4 text-base font-bold">ひとこと</h2>
+        <h2 className="mb-4 text-base font-bold">成员寄语</h2>
         <p className="whitespace-pre-wrap text-lg leading-relaxed">{profile.message}</p>
       </div>
     </div>

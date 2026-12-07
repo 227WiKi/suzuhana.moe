@@ -19,10 +19,10 @@ export default function ProfileTabs({ slug }: { slug: string }) {
   const withFilters = (path: string) => `${path}${filterParams ? `?${filterParams}` : ""}`;
 
   return (
-    <div className="flex border-t border-border">
-
+    <nav aria-label="X 存档" className="flex border-t border-border">
       <Link
         href={withFilters(`/${slug}/tweets`)}
+        aria-current={isTweets ? "page" : undefined}
         className="flex-1 relative cursor-pointer hover:bg-muted dark:hover:bg-white/5 transition"
       >
         <div className={`flex items-center justify-center py-3 font-bold transition-colors ${
@@ -36,6 +36,7 @@ export default function ProfileTabs({ slug }: { slug: string }) {
 
       <Link
         href={withFilters(`/${slug}/media`)}
+        aria-current={isMedia ? "page" : undefined}
         className="flex-1 relative cursor-pointer hover:bg-muted dark:hover:bg-white/5 transition"
       >
         <div className={`flex items-center justify-center py-3 font-bold transition-colors ${
@@ -43,9 +44,9 @@ export default function ProfileTabs({ slug }: { slug: string }) {
             ? "text-foreground border-b-2 border-accent"
             : "text-muted-foreground font-medium border-b-2 border-transparent"
         }`}>
-           媒体
+          媒体
         </div>
       </Link>
-    </div>
+    </nav>
   );
 }
