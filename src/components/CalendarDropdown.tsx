@@ -10,10 +10,19 @@ export const calendarFormatters = {
   formatYearDropdown: (date: Date) => `${date.getFullYear()}年`,
 } satisfies Pick<Formatters, "formatMonthDropdown" | "formatYearDropdown">;
 
+const calendarDayFormat = new Intl.DateTimeFormat("zh-CN", { dateStyle: "full" });
+
 export const calendarLabels = {
-  labelMonthDropdown: () => "月を選択 / 选择月份",
-  labelYearDropdown: () => "年を選択 / 选择年份",
-} satisfies Pick<Labels, "labelMonthDropdown" | "labelYearDropdown">;
+  labelDayButton: (date, modifiers) => {
+    const label = calendarDayFormat.format(date);
+    return `${modifiers.today ? "今天，" : ""}${label}${modifiers.selected ? "，已选中" : ""}`;
+  },
+  labelGridcell: (date, modifiers) => `${modifiers?.today ? "今天，" : ""}${calendarDayFormat.format(date)}`,
+  labelMonthDropdown: () => "选择月份",
+  labelYearDropdown: () => "选择年份",
+  labelPrevious: () => "上个月",
+  labelNext: () => "下个月",
+} satisfies Partial<Labels>;
 
 export default function CalendarDropdown({
   options = [],
@@ -47,7 +56,7 @@ export default function CalendarDropdown({
         <Select.Icon asChild>
           <ChevronDown
             aria-hidden="true"
-            className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180 group-data-[state=open]:text-accent"
+            className="size-4 text-muted-foreground transition-transform motion-safe:group-data-[state=open]:rotate-180 group-data-[state=open]:text-accent"
           />
         </Select.Icon>
       </Select.Trigger>

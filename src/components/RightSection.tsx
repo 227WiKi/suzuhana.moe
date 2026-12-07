@@ -8,8 +8,8 @@ export default function RightSection({ children, afterAbout, profile = false }: 
   return (
     <div
       className={`
-        flex-col gap-4 h-fit
-        ${profile ? "flex w-full lg:col-start-2 2xl:col-auto 2xl:w-[350px]" : "hidden 2xl:flex w-[350px]"}
+        h-fit w-full min-w-0 flex-col gap-4
+        ${profile ? "flex lg:col-start-2 xl:col-auto" : "hidden xl:flex"}
         ${profile
           ? 'mt-4'
           : 'sticky top-4'
@@ -32,7 +32,7 @@ export default function RightSection({ children, afterAbout, profile = false }: 
             Project Suzuhana Moe
           </a>
           <br />
-          © 2026 22/7 WiKi All rights reserved.
+          © 2026 22/7 WiKi 保留所有权利。
         </span>
       </div>
     </div>

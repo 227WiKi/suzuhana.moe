@@ -1,4 +1,4 @@
-export type ArchiveSortOrder = "desc" | "asc";
+export type ArchiveSortOrder = "desc" | "asc" | "popular";
 
 export interface ArchiveFilters {
   from: string;
@@ -7,9 +7,9 @@ export interface ArchiveFilters {
 }
 
 interface ArchiveFilterInput {
-  from?: string | null;
-  to?: string | null;
-  order?: string | null;
+  from?: string | string[] | null;
+  to?: string | string[] | null;
+  order?: string | string[] | null;
 }
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -33,9 +33,10 @@ function normalizeDateKey(value: string | null | undefined) {
     : "";
 }
 
-export function normalizeArchiveFilters(input: ArchiveFilterInput): ArchiveFilters {
-  let from = normalizeDateKey(input.from);
-  let to = normalizeDateKey(input.to);
+export function normalizeArchiveFilters(input: ArchiveFilterInput, sortMode?: "tiktok"): ArchiveFilters {
+  let from = normalizeDateKey(Array.isArray(input.from) ? input.from[0] : input.from);
+  let to = normalizeDateKey(Array.isArray(input.to) ? input.to[0] : input.to);
+  const order = Array.isArray(input.order) ? input.order[0] : input.order;
 
   if (from && to && from > to) {
     [from, to] = [to, from];
@@ -44,7 +45,7 @@ export function normalizeArchiveFilters(input: ArchiveFilterInput): ArchiveFilte
   return {
     from,
     to,
-    order: input.order === "asc" ? "asc" : "desc",
+    order: order === "asc" || (sortMode === "tiktok" && order === "popular") ? order : "desc",
   };
 }
 
@@ -71,7 +72,7 @@ export function applyArchiveFilters<T>(
 export function appendArchiveFilters(params: URLSearchParams, filters: ArchiveFilters) {
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
-  if (filters.order === "asc") params.set("order", "asc");
+  if (filters.order !== "desc") params.set("order", filters.order);
   return params;
 }
 

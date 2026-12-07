@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { DayPicker } from "@daypicker/react";
+import { zhCN } from "@daypicker/react/locale";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import CalendarDropdown, { calendarFormatters, calendarLabels } from "./CalendarDropdown";
@@ -92,13 +93,14 @@ export default function CalendarWidget({
         endMonth={maxD}
         captionLayout="dropdown"
         navLayout="after"
+        locale={zhCN}
         formatters={calendarFormatters}
         labels={calendarLabels}
         components={{ Dropdown: CalendarDropdown }}
         disabled={(date) => !selectableDateSet.has(toDateKey(date))}
         showOutsideDays={false}
         className="archive-calendar"
-        aria-label="Post archive calendar"
+        aria-label="推文存档日历"
       />
     </div>
   );

@@ -8,6 +8,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { ArchivePage, ArchiveUser, Tweet } from "@/lib/api";
 import { appendArchiveFilters, type ArchiveFilters } from "@/lib/archive-filters";
 import { ARCHIVE_SCROLL_TO_TOP_EVENT } from "@/lib/ui-events";
+import { archiveTransition } from "@/lib/archive-motion";
 import TweetCard from "./TweetCard";
 
 const BATCH_SIZE = 20;
@@ -67,7 +68,7 @@ export default function TweetList({
     void listAnimation.start({
       opacity: 1,
       y: 0,
-      transition: { duration: 0.42, ease: [0.16, 1, 0.3, 1] },
+      transition: archiveTransition("slow", prefersReducedMotion),
     });
   }, [listAnimation, prefersReducedMotion, targetTweetId]);
 
@@ -268,7 +269,7 @@ export default function TweetList({
       {isLoadingPrevious && (
         <div
           className="absolute inset-x-0 top-3 z-10 flex justify-center text-blue-500 pointer-events-none"
-          aria-label="正在载入此前的贴文"
+          aria-label="正在载入此前的推文"
         >
           <Loader2 className="w-6 h-6 animate-spin" />
         </div>
@@ -277,7 +278,7 @@ export default function TweetList({
       {tweets.map((tweet) => (
         <div
           key={tweet.id}
-          className="rounded-xl transition-all duration-300"
+          className="rounded-xl transition-all"
           style={{ contentVisibility: "auto", containIntrinsicSize: "1px 300px" }}
         >
           <TweetCard tweet={tweet} user={user} />
@@ -285,7 +286,7 @@ export default function TweetList({
       ))}
 
       {tweets.length === 0 && (
-        <ArchiveEmptyState message="没有符合该日期范围的贴文。" href={`/${slug}/tweets`} label="查看全部贴文" />
+        <ArchiveEmptyState message="没有符合该日期范围的推文。" href={`/${slug}/tweets`} label="查看全部推文" />
       )}
 
       {nextOffset !== null && (
@@ -296,7 +297,7 @@ export default function TweetList({
 
       {tweets.length > 0 && nextOffset === null && (
         <div className="py-8 text-center text-muted-foreground text-sm font-medium">
-          You&apos;ve reached the end of the archive.
+          已显示全部存档推文。
         </div>
       )}
     </motion.div>

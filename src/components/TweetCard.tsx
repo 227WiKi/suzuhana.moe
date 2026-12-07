@@ -11,10 +11,8 @@ interface TweetCardProps {
   hideMedia?: boolean;
 }
 
-const dateFormatter = new Intl.DateTimeFormat('ja-JP', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
+const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
+  dateStyle: 'long',
 });
 
 function formatDate(dateString: string | undefined) {
@@ -59,7 +57,7 @@ export default function TweetCard({ tweet, user, hideMedia = false }: TweetCardP
         bg-card
         rounded-2xl
         p-4
-        shadow-sm hover:shadow-md transition-shadow duration-300
+        shadow-sm hover:shadow-md transition-shadow
         border border-border
         scroll-mt-24
       "
@@ -68,7 +66,7 @@ export default function TweetCard({ tweet, user, hideMedia = false }: TweetCardP
       {isRetweet && (
         <div className="flex items-center gap-2 text-muted-foreground text-xs mb-2 ml-12 font-bold">
           <Repeat size={16} aria-hidden="true" className="text-muted-foreground" />
-          <span className="hover:underline text-muted-foreground">{user.name} reposted</span>
+          <span className="hover:underline text-muted-foreground">{user.name}转发了这条推文</span>
         </div>
       )}
 
@@ -118,7 +116,7 @@ export default function TweetCard({ tweet, user, hideMedia = false }: TweetCardP
               </div>
               <div className="text-sm text-foreground dark:text-muted-foreground whitespace-pre-wrap leading-5">
                  <RichText
-                   text={tweet.rt_info.text || "Click to view original tweet"}
+                   text={tweet.rt_info.text || "查看原推文"}
                    preventPropagation={true}
                  />
               </div>

@@ -1,13 +1,21 @@
+import type { Metadata } from 'next';
 import { getTweetCalendarData, getTweetPage, getUserData } from '@/lib/api';
 import { notFound } from 'next/navigation';
 import TweetList from '@/components/TweetList';
 import ArchiveFilterBar from '@/components/ArchiveFilterBar';
 import FilteredArchiveResults from '@/components/FilteredArchiveResults';
 import { getArchiveFilterKey, normalizeArchiveFilters } from '@/lib/archive-filters';
+import { getMemberBySlug } from '@/lib/members';
+import { getArchivePath } from '@/lib/site';
 
 interface PageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ date?: string; post?: string; from?: string; to?: string; order?: string }>;
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  return getMemberBySlug(slug) ? { alternates: { canonical: getArchivePath(slug, 'twitter') } } : {};
 }
 
 export default async function TweetsPage({ params, searchParams }: PageProps) {
@@ -26,7 +34,7 @@ export default async function TweetsPage({ params, searchParams }: PageProps) {
   return (
     <>
       <ArchiveFilterBar
-        className="2xl:hidden"
+        className="xl:hidden"
         filters={filters}
         minDate={calendar?.start}
         maxDate={calendar?.end}
