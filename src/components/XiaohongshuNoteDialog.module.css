@@ -1,0 +1,34 @@
+.dialog {
+  --media-ratio: 0.75;
+  --dialog-width: min(30rem, calc(100dvw - 1rem));
+  --dialog-height: calc(100dvh - 1rem);
+}
+
+.layout {
+  --media-width: min(var(--dialog-width), calc((var(--dialog-height) - min(8rem, 30dvh)) * var(--media-ratio)));
+  display: grid;
+  grid-template-rows: calc(var(--media-width) / var(--media-ratio)) minmax(0, 1fr);
+  inline-size: var(--dialog-width);
+  max-block-size: var(--dialog-height);
+}
+
+.media {
+  justify-self: center;
+  inline-size: var(--media-width);
+  aspect-ratio: 3 / 4;
+}
+
+@media (min-width: 48rem) {
+  .dialog {
+    --dialog-width: min(74rem, calc(100dvw - 2rem));
+    --dialog-height: min(46rem, calc(100dvh - 2rem));
+  }
+
+  .layout {
+    --details-width: 22rem;
+    --media-width: min(calc(var(--dialog-height) * var(--media-ratio)), calc(var(--dialog-width) - var(--details-width)));
+    grid-template-columns: var(--media-width) var(--details-width);
+    grid-template-rows: calc(var(--media-width) / var(--media-ratio));
+    inline-size: max-content;
+  }
+}
