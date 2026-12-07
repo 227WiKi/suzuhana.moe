@@ -3,6 +3,7 @@ import "@/generated/misans.css";
 import "./globals.css";
 import FloatingActions from "@/components/FloatingActions";
 import AppProviders from "@/components/AppProviders";
+import { SITE_ORIGIN } from "@/lib/site";
 
 const themeScriptCompatibility = `
   globalThis.__name ||= ((target, value) =>
@@ -10,13 +11,14 @@ const themeScriptCompatibility = `
 `;
 
 export const metadata: Metadata = {
-  title: "Suzuhana Moe Archive",
-  description: "An archive of X and Instagram posts from 22/7 members.",
+  metadataBase: new URL(SITE_ORIGIN),
+  title: "Suzuhana Moe 存档",
+  description: "收录 22/7 成员在 X、Instagram、TikTok 和小红书发布的内容。",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ja" suppressHydrationWarning>
+    <html lang="zh-CN" suppressHydrationWarning>
       <head>
         {/* Next 16 can emit this helper reference in next-themes' inline
             bootstrap after the Workers production transform. */}
