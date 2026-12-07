@@ -1,6 +1,7 @@
 "use client";
 
 import { User } from "lucide-react";
+import RichText from "@/components/RichText";
 
 interface InstagramProfileProps {
   userData: {
@@ -15,13 +16,9 @@ interface InstagramProfileProps {
   };
 }
 
-export default function InstagramProfile({ userData }: InstagramProfileProps) {
-  const formatNumber = (num: number) => {
-    if (!num || num <= 0) return null;
-    if (num >= 1000) return (num / 1000).toFixed(1) + 'k';
-    return num;
-  };
+const numberFormatter = new Intl.NumberFormat("zh-CN", { notation: "compact" });
 
+export default function InstagramProfile({ userData }: InstagramProfileProps) {
   const hasStats = (userData.stats?.followers > 0) || (userData.stats?.following > 0);
 
   return (
@@ -52,17 +49,17 @@ export default function InstagramProfile({ userData }: InstagramProfileProps) {
           <div className="flex justify-center md:justify-start gap-8 mb-6">
             {userData.stats?.followers > 0 && (
               <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground font-bold mb-1">Followers</span>
+                <span className="text-xs text-muted-foreground font-bold mb-1">粉丝</span>
                 <span className="text-base font-mono font-bold text-foreground">
-                  {formatNumber(userData.stats.followers)}
+                  {numberFormatter.format(userData.stats.followers)}
                 </span>
               </div>
             )}
             {userData.stats?.following > 0 && (
               <div className="flex flex-col">
-                <span className="text-xs text-muted-foreground font-bold mb-1">Following</span>
+                <span className="text-xs text-muted-foreground font-bold mb-1">关注</span>
                 <span className="text-base font-mono font-bold text-foreground">
-                  {formatNumber(userData.stats.following)}
+                  {numberFormatter.format(userData.stats.following)}
                 </span>
               </div>
             )}
@@ -70,8 +67,8 @@ export default function InstagramProfile({ userData }: InstagramProfileProps) {
         )}
 
         {userData.bio && (
-          <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap max-w-2xl border-t border-border pt-4">
-            {userData.bio}
+          <p className="max-w-2xl whitespace-pre-wrap break-words border-t border-border pt-4 text-sm leading-relaxed text-muted-foreground">
+            <RichText text={userData.bio} platform="instagram" />
           </p>
         )}
       </div>

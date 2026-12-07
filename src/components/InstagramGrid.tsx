@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type SyntheticEvent } from "react";
-import dynamic from "next/dynamic";
 import { Layers, X, ChevronLeft, ChevronRight, Loader2, Play, AlertCircle } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import CarouselPageIndicator from "@/components/CarouselPageIndicator";
+import InstagramVideoPlayer from "@/components/InstagramVideoPlayer";
 import RichText from "@/components/RichText";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { InstagramMediaItem, InstagramPost } from "@/lib/api";
-
-const InstagramVideoPlayer = dynamic(() => import("@/components/InstagramVideoPlayer"), {
-  ssr: false,
-});
+import { formatArchiveDate } from "@/lib/archive-date";
+import { cn } from "@/lib/utils";
+import { useArchiveDialog } from "./useArchiveDialog";
+import closeStyles from "./ArchiveDialogClose.module.css";
 
 interface UserData {
   screen_name: string;
@@ -22,6 +22,7 @@ interface InstagramGridProps {
   posts: InstagramPost[];
   userData: UserData;
   initialPostId?: string;
+  reels: boolean;
 }
 
 interface MediaFrameSize {
@@ -42,12 +43,13 @@ export function getInstagramPostElementId(postId: string) {
 
 // Mirror the open post in the URL (?post=<id>) without a server round trip,
 // so the address bar can be copied as a direct link to the post.
-function syncPostParam(postId: string | null) {
+function syncPostParam(postId: string | null, reels: boolean) {
   const url = new URL(window.location.href);
+  if (reels) url.searchParams.set("tab", "reels");
   if (postId) url.searchParams.set("post", postId);
   else url.searchParams.delete("post");
   if (url.href !== window.location.href) {
-    window.history.replaceState(window.history.state, "", url);
+    window.history.replaceState(null, "", url);
   }
 }
 
@@ -59,16 +61,17 @@ function getPostMedia(post: InstagramPost): InstagramMediaItem[] {
   }));
 }
 
-function GridItem({ post, onClick }: { post: InstagramPost; onClick: () => void }) {
+function GridItem({ post, onClick, reels }: { post: InstagramPost; onClick: (button: HTMLButtonElement) => void; reels: boolean }) {
   const [isError, setIsError] = useState(false);
   const media = getPostMedia(post);
   const firstMedia = media[0];
   const previewUrl = firstMedia?.type === "video" ? firstMedia.poster : firstMedia?.url;
   const hasVideo = media.some((item) => item.type === "video");
+  const aspectRatio = reels ? "aspect-[9/16]" : "aspect-square";
 
   if (isError) {
     return (
-      <div className="aspect-square w-full bg-muted flex flex-col items-center justify-center text-muted-foreground p-2 text-center border border-border rounded-xl font-sans">
+      <div className={cn("w-full bg-muted flex flex-col items-center justify-center text-muted-foreground p-2 text-center border border-border rounded-xl font-sans", aspectRatio)}>
         <AlertCircle size={16} aria-hidden="true" className="mb-2" />
         <span className="text-sm">媒体加载失败</span>
         <button type="button" onClick={() => setIsError(false)} className="control-size mt-2 rounded-lg px-3 text-sm underline">重试</button>
@@ -77,21 +80,20 @@ function GridItem({ post, onClick }: { post: InstagramPost; onClick: () => void 
   }
 
   return (
-    <motion.button
+    <button
       type="button"
-      whileTap={{ scale: 0.97 }}
-      onClick={onClick}
-      aria-label={`Open Instagram post from ${post.date}`}
-      className="group relative aspect-square w-full overflow-hidden rounded-xl border border-border bg-muted cursor-pointer"
+      onClick={(event) => onClick(event.currentTarget)}
+      aria-label={`查看 ${formatArchiveDate(post.date)} 发布的 Instagram ${reels ? "Reel" : "帖子"}`}
+      className={cn("group relative w-full overflow-hidden rounded-xl border border-border bg-muted cursor-pointer motion-safe:transition-transform motion-safe:active:scale-[0.97]", aspectRatio)}
     >
       <img
         src={previewUrl}
         alt=""
         loading="lazy"
         onError={() => setIsError(true)}
-        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        className="h-full w-full object-cover transition-transform motion-safe:group-hover:scale-105"
       />
-      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors duration-300" />
+      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" />
       <div className="absolute top-2 right-2 flex gap-2 z-10">
         {media.length > 1 && (
           <div className="bg-white/90 dark:bg-black/60 p-2 rounded-lg shadow-sm">
@@ -104,67 +106,70 @@ function GridItem({ post, onClick }: { post: InstagramPost; onClick: () => void 
           </div>
         )}
       </div>
-    </motion.button>
+    </button>
   );
 }
 
-export default function InstagramGrid({ posts, userData, initialPostId }: InstagramGridProps) {
+export default function InstagramGrid({ posts, userData, initialPostId, reels }: InstagramGridProps) {
   // Deep link (?post=<id>): start with that post's dialog open. Its tile is
   // scrolled into view and flashed when the dialog is closed.
-  const [selectedPost, setSelectedPost] = useState<InstagramPost | null>(
+  const [selection, setSelection] = useState<InstagramPost | null>(
     () => posts.find((post) => post.id === initialPostId) ?? null,
   );
-  const [isDialogOpen, setIsDialogOpen] = useState(() => selectedPost !== null);
   const [currentImgIndex, setCurrentImgIndex] = useState(0);
-  const [[, direction], setPage] = useState([0, 0]);
+  const [hasMoved, setHasMoved] = useState(false);
   const [isMediaLoading, setIsMediaLoading] = useState(false);
   const [mediaFrameSize, setMediaFrameSize] = useState<MediaFrameSize | null>(null);
   const [dialogWidth, setDialogWidth] = useState<number | null>(null);
-  const [isDialogSizeReady, setIsDialogSizeReady] = useState(false);
-  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const highlightOnCloseRef = useRef<string | null>(selectedPost?.id ?? null);
+  const highlightOnCloseRef = useRef<string | null>(selection?.id ?? null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const mediaFrameRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => {
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-  }, []);
-
-  const openPost = (post: InstagramPost) => {
-    if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current);
-      closeTimerRef.current = null;
-    }
-    setSelectedPost(post);
-    setIsDialogOpen(true);
-    setCurrentImgIndex(0);
-    setPage([0, 0]);
-    setIsMediaLoading(false);
-    setMediaFrameSize(null);
-    setDialogWidth(null);
-    setIsDialogSizeReady(false);
-    syncPostParam(post.id);
-  };
-
-  const closePost = () => {
-    setIsDialogOpen(false);
-    syncPostParam(null);
-    const highlightId = highlightOnCloseRef.current;
-    highlightOnCloseRef.current = null;
-    if (highlightId) {
+  const { rendered: selectedPost, panelRef, phase, requestClose, swapped } = useArchiveDialog<InstagramPost, HTMLDivElement>(
+    selection, (_, requested) => {
+      if (requested) {
+        setSelection(null);
+        syncPostParam(null, reels);
+      }
+      const highlightId = highlightOnCloseRef.current;
+      highlightOnCloseRef.current = null;
+      if (!highlightId) return;
       const element = document.getElementById(getInstagramPostElementId(highlightId));
       element?.scrollIntoView({ block: "center", behavior: "auto" });
       element?.classList.add("highlight-pulse");
       setTimeout(() => element?.classList.remove("highlight-pulse"), 2000);
-    }
-    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = setTimeout(() => {
-      setSelectedPost(null);
-      closeTimerRef.current = null;
-    }, 220);
+    },
+  );
+
+  const resetMedia = () => {
+    setCurrentImgIndex(0);
+    setHasMoved(false);
+    setIsMediaLoading(false);
+    setMediaFrameSize(null);
+    setDialogWidth(null);
   };
+
+  const openPost = (post: InstagramPost, button: HTMLButtonElement) => {
+    triggerRef.current = button;
+    resetMedia();
+    setSelection(post);
+    syncPostParam(post.id, reels);
+  };
+
+  useEffect(() => {
+    function restorePost() {
+      const id = new URL(window.location.href).searchParams.get("post");
+      const post = posts.find((entry) => entry.id === id) ?? null;
+      if (post === selection) return;
+      if (post) resetMedia();
+      setSelection(post);
+    }
+    window.addEventListener("popstate", restorePost);
+    return () => window.removeEventListener("popstate", restorePost);
+  }, [posts, selection]);
 
   const handleMediaDimensions = (naturalWidth: number, naturalHeight: number) => {
     if (naturalWidth <= 0 || naturalHeight <= 0) return;
-    const isInitialMeasurement = dialogWidth === null;
     const isDesktop = window.innerWidth >= DESKTOP_DIALOG_BREAKPOINT;
     const maxDialogWidth = isDesktop
       ? Math.min(window.innerWidth * 0.9, MAX_DIALOG_WIDTH)
@@ -191,7 +196,7 @@ export default function InstagramGrid({ posts, userData, initialPostId }: Instag
         Math.max(fittedWidth, Math.min(STACKED_MIN_DIALOG_WIDTH, maxDialogWidth)),
       ));
     const nextSize = {
-      width: Math.max(0, (isDesktop ? fittedWidth : nextDialogWidth) - 2),
+      width: isDesktop ? fittedWidth : nextDialogWidth,
       height: Math.round(Math.max(fittedHeight, minimumMediaHeight)),
     };
     if (nextSize.width > 0 && nextSize.height > 0) {
@@ -201,9 +206,6 @@ export default function InstagramGrid({ posts, userData, initialPostId }: Instag
           : nextSize
       ));
       setDialogWidth(nextDialogWidth);
-      if (isInitialMeasurement) {
-        requestAnimationFrame(() => setIsDialogSizeReady(true));
-      }
     }
     setIsMediaLoading(false);
   };
@@ -218,35 +220,19 @@ export default function InstagramGrid({ posts, userData, initialPostId }: Instag
 
   const handleMediaError = () => {
     setIsMediaLoading(false);
-    if (dialogWidth === null) {
-      setIsDialogSizeReady(true);
-    }
   };
 
-  const paginate = (newDirection: number) => {
+  const paginate = (newDirection: number, trigger: HTMLButtonElement) => {
     const newIndex = currentImgIndex + newDirection;
-    if (selectedPost && newIndex >= 0 && newIndex < getPostMedia(selectedPost).length) {
+    const mediaCount = selectedPost ? getPostMedia(selectedPost).length : 0;
+    if (newIndex >= 0 && newIndex < mediaCount) {
+      if ((newIndex === 0 || newIndex === mediaCount - 1) && document.activeElement === trigger) {
+        mediaFrameRef.current?.focus({ preventScroll: true });
+      }
       setIsMediaLoading(true);
-      setPage([newIndex, newDirection]);
+      setHasMoved(true);
       setCurrentImgIndex(newIndex);
     }
-  };
-
-  const slideVariants = {
-    enter: (direction: number) => ({
-      x: direction > 0 ? "100%" : "-100%",
-      opacity: 0,
-    }),
-    center: {
-      x: 0,
-      opacity: 1,
-      zIndex: 1,
-    },
-    exit: (direction: number) => ({
-      x: direction < 0 ? "100%" : "-100%",
-      opacity: 0,
-      zIndex: 0,
-    }),
   };
 
   const selectedMedia = selectedPost ? getPostMedia(selectedPost) : [];
@@ -257,60 +243,54 @@ export default function InstagramGrid({ posts, userData, initialPostId }: Instag
       <div className="grid grid-cols-3 gap-2 md:gap-4 py-4 font-sans">
         {posts.map((post) => (
           <div key={post.id} id={getInstagramPostElementId(post.id)} className="scroll-mt-24 rounded-xl">
-            <GridItem post={post} onClick={() => openPost(post)} />
+            <GridItem post={post} onClick={(button) => openPost(post, button)} reels={reels} />
           </div>
         ))}
       </div>
 
-      <Dialog open={isDialogOpen} onOpenChange={(open) => { if (!open) closePost(); }}>
+      <Dialog open={Boolean(selectedPost)} onOpenChange={(open) => { if (!open) requestClose(); }}>
         {selectedPost && (
           <DialogContent
+            ref={panelRef}
+            archivePhase={phase}
             showCloseButton={false}
-            disableZoomAnimation
             overlayClassName="bg-white/60 dark:bg-black/80"
-            className="instagram-dialog-content w-[var(--instagram-dialog-width,95vw)] max-w-[95vw] sm:max-w-[95vw] lg:w-[var(--instagram-dialog-width,90vw)] lg:max-w-[1200px] max-h-[90vh] p-0 gap-0 bg-transparent dark:bg-transparent ring-0 rounded-2xl transition-none"
+            className="w-[var(--instagram-dialog-width,95vw)] max-w-[95vw] sm:max-w-[95vw] lg:w-[var(--instagram-dialog-width,90vw)] lg:max-w-[1200px] max-h-[90vh] p-0 gap-0 bg-transparent dark:bg-transparent ring-0 rounded-2xl dark:ring-0"
             style={dialogWidth ? { "--instagram-dialog-width": `${dialogWidth}px` } as CSSProperties : undefined}
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              const tile = document.getElementById(getInstagramPostElementId(selectedPost.id))?.querySelector("button");
+              (triggerRef.current ?? tile)?.focus({ preventScroll: true });
+              triggerRef.current = null;
+            }}
           >
-            <DialogTitle className="sr-only">Instagram post from {selectedPost.date}</DialogTitle>
+            <DialogTitle className="sr-only">{formatArchiveDate(selectedPost.date)}发布的 Instagram {reels ? "Reel" : "帖子"}</DialogTitle>
 
-            <motion.div
-              initial={false}
-              animate={{ opacity: isDialogSizeReady ? 1 : 0 }}
-              transition={{ opacity: { duration: 0.15 } }}
-              className="flex max-h-[90vh] w-full max-w-full flex-col overflow-x-hidden overflow-y-auto rounded-2xl border border-border bg-white shadow-sm dark:border-border dark:bg-card lg:h-[var(--instagram-media-height,90vh)] lg:min-h-0 lg:flex-row lg:overflow-hidden"
+            <div
+              className="flex max-h-[90vh] w-full max-w-full flex-col overflow-x-hidden overflow-y-auto rounded-2xl bg-white shadow-sm dark:bg-card lg:h-[var(--instagram-media-height,90vh)] lg:min-h-0 lg:flex-row lg:overflow-hidden"
               style={mediaFrameSize ? { "--instagram-media-height": `${mediaFrameSize.height}px` } as CSSProperties : undefined}
             >
               <div
-                className="relative flex min-h-[300px] w-full shrink-0 items-center justify-center overflow-hidden bg-muted transition-none dark:bg-muted lg:min-h-0 lg:min-w-0 lg:flex-1 lg:max-w-[min(calc(90vw-350px),850px)]"
+                ref={mediaFrameRef}
+                tabIndex={-1}
+                role="group"
+                aria-label="帖子媒体"
+                className="relative flex min-h-[300px] w-full shrink-0 items-center justify-center overflow-hidden bg-muted transition-none focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-accent dark:bg-muted lg:min-h-0 lg:min-w-0 lg:flex-1 lg:max-w-[min(calc(90vw-350px),850px)]"
                 style={mediaFrameSize ?? undefined}
               >
 
-                <AnimatePresence>
                   {isMediaLoading && (
-                    <motion.div
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
+                    <div data-archive-media-swap
                       className="absolute inset-0 flex items-center justify-center z-20 bg-muted/50 dark:bg-muted/50"
                     >
                       <Loader2 size={32} className="animate-spin text-muted-foreground" />
-                    </motion.div>
+                    </div>
                   )}
-                </AnimatePresence>
 
-                <AnimatePresence mode="popLayout" custom={direction} initial={false}>
                   {currentMedia && (
-                    <motion.div
+                    <div
                       key={`${currentImgIndex}-${currentMedia.url}`}
-                      custom={direction}
-                      variants={slideVariants}
-                      initial={direction === 0 ? false : "enter"}
-                      animate="center"
-                      exit="exit"
-                      transition={{
-                        x: { type: "spring", stiffness: 300, damping: 32 },
-                        opacity: { duration: 0.25 }
-                      }}
+                      data-archive-media-swap={hasMoved || swapped ? "" : undefined}
                       className="relative flex h-full w-full items-center justify-center"
                     >
                       {currentMedia.type === "video" ? (
@@ -329,49 +309,38 @@ export default function InstagramGrid({ posts, userData, initialPostId }: Instag
                           className="relative block h-auto w-auto max-h-[55vh] max-w-full object-contain lg:max-h-[90vh]"
                         />
                       )}
-                    </motion.div>
+                    </div>
                   )}
-                </AnimatePresence>
 
                 {selectedMedia.length > 1 && (
                   <div className="absolute inset-0 flex items-center justify-between px-4 z-30 pointer-events-none">
                     <button
-                      onClick={(e) => { e.stopPropagation(); paginate(-1); }}
-                      aria-label="Previous image"
-                      className={`icon-control p-2 rounded-full bg-white/90 dark:bg-black/50 text-foreground shadow-md pointer-events-auto transition hover:scale-110 ${currentImgIndex === 0 ? 'opacity-0 cursor-default' : 'opacity-100'}`}
+                      onClick={(e) => { e.stopPropagation(); paginate(-1, e.currentTarget); }}
+                      aria-label="上一项媒体"
+                      disabled={currentImgIndex === 0}
+                      className={`icon-control p-2 rounded-full bg-white/90 dark:bg-black/50 text-foreground shadow-md pointer-events-auto transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:hover:scale-110 ${currentImgIndex === 0 ? 'opacity-0 cursor-default' : 'opacity-100'}`}
                     >
                       <ChevronLeft size={16} aria-hidden="true" />
                     </button>
                     <button
-                      onClick={(e) => { e.stopPropagation(); paginate(1); }}
-                      aria-label="Next image"
-                      className={`icon-control p-2 rounded-full bg-white/90 dark:bg-black/50 text-foreground shadow-md pointer-events-auto transition hover:scale-110 ${currentImgIndex === selectedMedia.length - 1 ? 'opacity-0 cursor-default' : 'opacity-100'}`}
+                      onClick={(e) => { e.stopPropagation(); paginate(1, e.currentTarget); }}
+                      aria-label="下一项媒体"
+                      disabled={currentImgIndex === selectedMedia.length - 1}
+                      className={`icon-control p-2 rounded-full bg-white/90 dark:bg-black/50 text-foreground shadow-md pointer-events-auto transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-safe:hover:scale-110 ${currentImgIndex === selectedMedia.length - 1 ? 'opacity-0 cursor-default' : 'opacity-100'}`}
                     >
                       <ChevronRight size={16} aria-hidden="true" />
                     </button>
                   </div>
                 )}
                 {selectedMedia.length > 1 ? (
-                  <div
-                    role="status"
-                    aria-label={`第 ${currentImgIndex + 1} 张，共 ${selectedMedia.length} 张`}
-                    className={`pointer-events-none absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full bg-media-background/60 px-3 py-2 ${currentMedia?.type === "video" ? "bottom-20" : "bottom-4"}`}
-                  >
-                    {selectedMedia.map((item, index) => (
-                      <span
-                        key={`${item.url}-${index}`}
-                        aria-hidden="true"
-                        className={`h-2 rounded-full transition-all duration-300 ${index === currentImgIndex ? "w-4 bg-media-foreground" : "w-2 bg-media-foreground/50"}`}
-                      />
-                    ))}
-                  </div>
+                  <CarouselPageIndicator items={selectedMedia} activeIndex={currentImgIndex} aboveControls={currentMedia?.type === "video"} />
                 ) : null}
               </div>
 
               <div
-                className="flex w-full shrink-0 flex-col border-t border-border bg-white dark:border-border dark:bg-card lg:h-full lg:min-h-0 lg:w-[350px] lg:border-l lg:border-t-0"
+                className="flex w-full shrink-0 flex-col bg-white dark:bg-card lg:h-full lg:min-h-0 lg:w-[350px]"
               >
-                <div className="flex shrink-0 items-center justify-between border-b border-border p-4 dark:border-border">
+                <div className="flex shrink-0 items-center justify-between p-4">
                   <div className="flex items-center gap-3">
                     <div className="w-8 h-8 rounded-full overflow-hidden bg-muted border border-border shrink-0">
                       <img src={userData.avatar} alt="" className="w-full h-full object-cover" />
@@ -380,7 +349,7 @@ export default function InstagramGrid({ posts, userData, initialPostId }: Instag
                       {userData.screen_name}
                     </span>
                   </div>
-                  <button onClick={closePost} aria-label="Close Instagram post" className="icon-control p-2 hover:bg-muted dark:hover:bg-muted rounded-md transition text-muted-foreground">
+                  <button onClick={requestClose} aria-label={reels ? "关闭 Reel" : "关闭 Instagram 帖子"} className={`${closeStyles.focusRing} icon-control relative p-2 hover:bg-muted dark:hover:bg-muted rounded-md transition text-muted-foreground`}>
                     <X size={16} aria-hidden="true" />
                   </button>
                 </div>
@@ -404,46 +373,25 @@ export default function InstagramGrid({ posts, userData, initialPostId }: Instag
                           className="inline"
                         />
                       </p>
-                      <time className="text-xs font-mono text-muted-foreground">
-                        {selectedPost.date}
+                      <time dateTime={selectedPost.date} className="text-xs font-mono text-muted-foreground">
+                        {formatArchiveDate(selectedPost.date)}
                       </time>
                     </div>
                   </div>
                 </div>
 
               </div>
-            </motion.div>
+            </div>
           </DialogContent>
         )}
       </Dialog>
 
       <style jsx global>{`
-        @keyframes instagram-dialog-exit {
-          from {
-            opacity: 1;
-            scale: 1;
-          }
-
-          to {
-            opacity: 0;
-            scale: 0.96;
-          }
-        }
-
-        .instagram-dialog-content[data-state="closed"] {
-          animation: instagram-dialog-exit 200ms cubic-bezier(0.4, 0, 1, 1) forwards;
-        }
-
         .custom-scrollbar::-webkit-scrollbar { width: 4px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
         .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: var(--border); }
 
-        @media (prefers-reduced-motion: reduce) {
-          .instagram-dialog-content[data-state="closed"] {
-            animation-duration: 1ms;
-          }
-        }
       `}</style>
     </>
   );

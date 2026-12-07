@@ -1,5 +1,6 @@
 "use client";
 
+import { formatArchiveDate } from "@/lib/archive-date";
 import type { ArchiveUser, InstagramPost } from "@/lib/api";
 import RichText from "./RichText";
 
@@ -8,7 +9,7 @@ import RichText from "./RichText";
 export default function InstagramPostCard({ post, user }: { post: InstagramPost; user: ArchiveUser }) {
   const image = post.images[0];
   return (
-    <article className="w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow duration-300 hover:shadow-md">
+    <article className="w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
       <div className="flex items-center gap-3 border-b border-border p-4">
         <div className="size-8 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
           <img src={user.avatar} alt="" className="size-full object-cover" />
@@ -29,7 +30,7 @@ export default function InstagramPostCard({ post, user }: { post: InstagramPost;
             <span className="mr-2 font-bold text-foreground">{user.screen_name}</span>
             <RichText text={post.text} platform="instagram" className="inline" />
           </p>
-          <time dateTime={post.date} className="text-xs text-muted-foreground">{post.date}</time>
+          <time dateTime={post.date} className="text-xs text-muted-foreground">{formatArchiveDate(post.date)}</time>
         </div>
       </div>
     </article>
