@@ -1,20 +1,25 @@
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { usePathname } from "next/navigation";
+import { archiveTransition } from "@/lib/archive-motion";
 import { FrozenRouter } from "./FrozenRouter";
-
-const variants = {
-  enter: (direction: number) => ({ x: direction > 0 ? "100%" : "-100%", opacity: 0 }),
-  center: { x: 0, opacity: 1 },
-  exit: (direction: number) => ({ x: direction > 0 ? "-100%" : "100%", opacity: 0 }),
-};
 
 const keepJsAnimation = () => {};
 
 export default function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const direction = pathname.endsWith("/media") ? 1 : -1;
+  const reduced = useReducedMotion();
+  const variants = {
+    enter: (direction: number) => ({ opacity: 0, ...(reduced ? {} : { x: direction > 0 ? "100%" : "-100%" }) }),
+    center: { opacity: 1, ...(reduced ? {} : { x: 0 }), transition: archiveTransition("slow", reduced) },
+    exit: (direction: number) => ({
+      opacity: 0,
+      ...(reduced ? {} : { x: direction > 0 ? "-100%" : "100%" }),
+      transition: archiveTransition("slow", reduced, true),
+    }),
+  };
 
   return (
     <div className="grid grid-cols-1 grid-rows-1 w-full overflow-hidden relative">
@@ -26,10 +31,6 @@ export default function PageTransition({ children }: { children: React.ReactNode
           initial="enter"
           animate="center"
           exit="exit"
-          transition={{
-            x: { type: "spring", stiffness: 300, damping: 30 },
-            opacity: { duration: 0.2 },
-          }}
           // Any onUpdate makes framer drive opacity from its own frame loop
           // instead of a Web Animation. The Web Animation could finish a frame
           // before framer wrote the final value, so both pages blinked back to

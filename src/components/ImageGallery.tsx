@@ -46,11 +46,11 @@ function GalleryItem({
       ) : (
         <img
           src={previewUrl}
-          alt="Media"
+          alt={isVideo ? "视频封面" : "图片"}
           loading="lazy"
           decoding="async"
           onError={() => setIsError(true)}
-          className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+          className="w-full h-full object-cover motion-safe:hover:scale-105 transition-transform"
         />
       )}
 
@@ -60,7 +60,7 @@ function GalleryItem({
 
       {isVideo && (
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white/90 dark:bg-black/60 rounded-full flex items-center justify-center shadow-sm group-hover:scale-110 transition duration-300">
+          <div className="w-10 h-10 sm:w-12 sm:h-12 bg-white/90 dark:bg-black/60 rounded-full flex items-center justify-center shadow-sm motion-safe:group-hover:scale-110 transition">
             <Play size={20} className="fill-black dark:fill-white text-foreground ml-1" />
           </div>
         </div>

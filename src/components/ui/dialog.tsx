@@ -6,6 +6,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
+import type { ArchiveDialogPhase } from "@/components/useArchiveDialog"
 
 function Dialog({
   ...props
@@ -33,13 +34,16 @@ function DialogClose({
 
 function DialogOverlay({
   className,
+  archivePhase,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+}: React.ComponentProps<typeof DialogPrimitive.Overlay> & { archivePhase?: ArchiveDialogPhase }) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
+      data-archive-dialog-overlay={archivePhase}
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/10",
+        !archivePhase && "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -54,23 +58,26 @@ function DialogContent({
   disableZoomAnimation = false,
   overlayClassName,
   container,
+  archivePhase,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
   disableZoomAnimation?: boolean
   overlayClassName?: string
   container?: HTMLElement | null
+  archivePhase?: ArchiveDialogPhase
 }) {
   return (
     <DialogPortal container={container}>
-      <DialogOverlay className={overlayClassName} />
+      <DialogOverlay className={overlayClassName} archivePhase={archivePhase} />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        data-archive-dialog-panel={archivePhase}
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-card p-4 text-sm text-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm dark:bg-card dark:text-foreground dark:ring-foreground/10",
-          disableZoomAnimation
+          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-card p-4 text-sm text-foreground ring-1 ring-foreground/10 outline-none sm:max-w-sm dark:bg-card dark:text-foreground dark:ring-foreground/10",
+          !archivePhase && (disableZoomAnimation
             ? "data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
-            : "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+            : "data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95"),
           className
         )}
         {...props}
@@ -85,7 +92,7 @@ function DialogContent({
             >
               <XIcon
               />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">关闭</span>
             </Button>
           </DialogPrimitive.Close>
         )}
@@ -124,7 +131,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
+          <Button variant="outline">关闭</Button>
         </DialogPrimitive.Close>
       )}
     </div>

@@ -10,6 +10,17 @@
 @variant dark (&:where(.dark, .dark *));
 
 :root {
+  /* Keep these in sync with src/lib/archive-motion.ts. */
+  --archive-motion-fast: 150ms;
+  --archive-motion-base: 220ms;
+  --archive-motion-slow: 400ms;
+  --archive-motion-fast-exit: 105ms;
+  --archive-motion-base-exit: 160ms;
+  --archive-motion-slow-exit: 280ms;
+  --archive-motion-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --archive-motion-exit: cubic-bezier(0.4, 0, 1, 1);
+  --default-transition-duration: var(--archive-motion-fast);
+  --default-transition-timing-function: var(--archive-motion-enter);
   --background: #f9fafb;
   --foreground: #171717;
   --card: #ffffff;
@@ -30,6 +41,9 @@
   --brand-instagram-foreground: #171717;
   --social-twitter: #0f1419;
   --social-instagram: #c13584;
+  --social-tiktok: #c21847;
+  --social-tiktok-mono: var(--foreground);
+  --social-xiaohongshu: #b52342;
   --social-blog: #14804a;
   --media-background: #000000;
   --media-foreground: #ffffff;
@@ -52,6 +66,9 @@
   --destructive: #fca5a5;
   --social-twitter: #e7e9ea;
   --social-instagram: #f18ac0;
+  --social-tiktok: #ff8cab;
+  --social-tiktok-mono: #fff;
+  --social-xiaohongshu: #ff8c9f;
   --social-blog: #65d49a;
 }
 
@@ -68,7 +85,7 @@
 }
 
 .highlight-pulse {
-  animation: flash-highlight 1.5s ease-out forwards;
+  animation: flash-highlight var(--archive-motion-slow) var(--archive-motion-enter) forwards;
 }
 
 .archive-calendar {
@@ -130,7 +147,7 @@
 }
 
 .archive-calendar .rdp-caption_label {
-  transition: color 150ms ease;
+  transition: color var(--archive-motion-fast) var(--archive-motion-enter);
 }
 
 .archive-calendar .rdp-dropdown_root:hover .rdp-caption_label {
@@ -141,7 +158,7 @@
 .archive-calendar .rdp-button_next {
   border-radius: 9999px;
   color: var(--muted-foreground);
-  transition: background-color 150ms ease;
+  transition: background-color var(--archive-motion-fast) var(--archive-motion-enter);
 }
 
 .archive-calendar .rdp-button_previous:hover:not(:disabled),
@@ -164,7 +181,8 @@
 .archive-calendar .rdp-day_button {
   margin: auto;
   font-weight: 500;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color var(--archive-motion-fast) var(--archive-motion-enter),
+    color var(--archive-motion-fast) var(--archive-motion-enter);
 }
 
 .archive-calendar .rdp-day:not(.rdp-disabled) .rdp-day_button:hover,
@@ -226,6 +244,20 @@
   --rdp-range_middle-background-color: color-mix(in srgb, var(--accent) 22%, transparent);
 }
 
+.archive-filter-calendar.archive-calendar-with-available-dates {
+  --rdp-disabled-opacity: 0.65;
+}
+
+.archive-filter-calendar.archive-calendar-with-available-dates .rdp-disabled .rdp-day_button {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+
+.archive-filter-calendar.archive-calendar-with-available-dates .rdp-disabled.rdp-selected .rdp-day_button {
+  opacity: var(--rdp-disabled-opacity);
+}
+
 @keyframes calendar-select-in {
   from {
     opacity: 0;
@@ -250,30 +282,83 @@
   }
 }
 
-.calendar-select-content[data-state="open"] {
-  animation: calendar-select-in 160ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.calendar-select-content[data-state="closed"] {
-  animation: calendar-select-out 120ms ease-in;
-}
-
+.calendar-select-content[data-state="open"],
 .archive-filter-popover[data-state="open"] {
-  animation: calendar-select-in 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  animation: calendar-select-in var(--archive-motion-base) var(--archive-motion-enter);
 }
 
+.calendar-select-content[data-state="closed"],
 .archive-filter-popover[data-state="closed"] {
-  animation: calendar-select-out 120ms ease-in;
+  animation: calendar-select-out var(--archive-motion-base-exit) var(--archive-motion-exit);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .calendar-select-content[data-state] {
-    animation: none;
+[data-slot="dialog-overlay"],
+[data-slot="dialog-content"],
+[data-slot="sheet-overlay"],
+[data-slot="sheet-content"] {
+  --tw-duration: var(--archive-motion-base);
+  animation-timing-function: var(--archive-motion-enter);
+}
+
+:is([data-slot="dialog-overlay"], [data-slot="dialog-content"], [data-slot="sheet-overlay"], [data-slot="sheet-content"])[data-state="closed"] {
+  --tw-duration: var(--archive-motion-base-exit);
+  animation-timing-function: var(--archive-motion-exit);
+}
+
+:is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"])[data-state="open"] {
+  --tw-duration: var(--archive-motion-fast);
+  animation-timing-function: var(--archive-motion-enter);
+}
+
+:is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"])[data-state="closed"] {
+  --tw-duration: var(--archive-motion-fast-exit);
+  animation-timing-function: var(--archive-motion-exit);
+}
+
+[data-archive-dialog-panel],
+[data-archive-dialog-overlay],
+dialog[data-archive-dialog-panel]::backdrop {
+  opacity: 1;
+  transition: opacity var(--archive-motion-base) var(--archive-motion-enter);
+}
+
+[data-archive-dialog-panel] {
+  --archive-dialog-closed-transform: none;
+  transition-property: opacity, transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-archive-dialog-panel] {
+    --archive-dialog-closed-transform: translateY(8px) scale(0.96);
+  }
+}
+
+@starting-style {
+  [data-archive-dialog-panel="open"],
+  [data-archive-dialog-overlay="open"],
+  dialog[data-archive-dialog-panel="open"]::backdrop {
+    opacity: 0;
   }
 
-  .archive-filter-popover[data-state] {
-    animation: none;
+  [data-archive-dialog-panel="open"] {
+    transform: var(--archive-dialog-closed-transform);
   }
+}
+
+[data-archive-dialog-panel="closing"],
+[data-archive-dialog-overlay="closing"],
+dialog[data-archive-dialog-panel="closing"]::backdrop {
+  opacity: 0;
+  transition-duration: var(--archive-motion-base-exit);
+  transition-timing-function: var(--archive-motion-exit);
+}
+
+[data-archive-dialog-panel="closing"] {
+  transform: var(--archive-dialog-closed-transform);
+}
+
+[data-archive-media-swap] {
+  animation: section-fade-in var(--archive-motion-fast) var(--archive-motion-enter) backwards;
 }
 
 @theme inline {
@@ -295,6 +380,9 @@
   --color-brand-instagram-foreground: var(--brand-instagram-foreground);
   --color-social-twitter: var(--social-twitter);
   --color-social-instagram: var(--social-instagram);
+  --color-social-tiktok: var(--social-tiktok);
+  --color-social-tiktok-mono: var(--social-tiktok-mono);
+  --color-social-xiaohongshu: var(--social-xiaohongshu);
   --color-social-blog: var(--social-blog);
   --color-media-background: var(--media-background);
   --color-media-foreground: var(--media-foreground);
@@ -325,14 +413,15 @@
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.5s ease-out forwards;
+  animation: fadeInUp var(--archive-motion-slow) var(--archive-motion-enter) forwards;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color var(--archive-motion-fast) var(--archive-motion-enter),
+    color var(--archive-motion-fast) var(--archive-motion-enter);
 
 }
 
@@ -342,6 +431,26 @@ body {
 html.glightbox-open,
 body.glightbox-open {
   overflow: visible !important;
+}
+
+.glightbox-container :is(.gfadeIn, .gzoomIn) {
+  animation-duration: var(--archive-motion-base);
+  animation-timing-function: var(--archive-motion-enter);
+}
+
+.glightbox-container :is(.gfadeOut, .gzoomOut) {
+  animation-duration: var(--archive-motion-base-exit);
+  animation-timing-function: var(--archive-motion-exit);
+}
+
+.glightbox-container :is(.gslideInLeft, .gslideInRight) {
+  animation-duration: var(--archive-motion-fast);
+  animation-timing-function: var(--archive-motion-enter);
+}
+
+.glightbox-container :is(.gslideOutLeft, .gslideOutRight) {
+  animation-duration: var(--archive-motion-fast-exit);
+  animation-timing-function: var(--archive-motion-exit);
 }
 
 /* Shared custom control sizes. Native media-chrome controls use the same touch target. */
@@ -362,14 +471,39 @@ body.glightbox-open {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
+  :root {
+    --archive-motion-fast: 1ms;
+    --archive-motion-base: 1ms;
+    --archive-motion-slow: 1ms;
+    --archive-motion-fast-exit: 1ms;
+    --archive-motion-base-exit: 1ms;
+    --archive-motion-slow-exit: 1ms;
+  }
+
+  *, *::before, *::after, *::backdrop {
+    animation-duration: 1ms !important;
     animation-delay: 0ms !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 1ms !important;
     scroll-behavior: auto !important;
   }
-  .animate-fade-in-up { opacity: 1; transform: none; }
-  .highlight-pulse { animation: none; }
+
+  :is(.calendar-select-content, .archive-filter-popover,
+    [data-slot="sheet-content"], [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"])[data-state="closed"] {
+    animation-name: archive-fade-out;
+  }
+
+  :is(.animate-fade-in-up, .hero-rise, .page-enter-up, .page-enter-down, .feed-card[data-shuffle],
+    .calendar-select-content[data-state="open"], .archive-filter-popover[data-state="open"],
+    [data-slot="sheet-content"][data-state="open"], [data-slot="dropdown-menu-content"][data-state="open"],
+    [data-slot="dropdown-menu-sub-content"][data-state="open"]) {
+    animation-name: section-fade-in;
+  }
+
+  :is(.highlight-pulse, .animate-spin) { animation: none; }
+
+  .glightbox-container :is(.gzoomIn, .gslideInLeft, .gslideInRight) { animation-name: section-fade-in; }
+  .glightbox-container :is(.gzoomOut, .gslideOutLeft, .gslideOutRight) { animation-name: archive-fade-out; }
+  .glightbox-container .gloader { animation: none; }
 }
 
 @keyframes hero-rise {
@@ -378,7 +512,7 @@ body.glightbox-open {
 }
 
 .hero-rise {
-  animation: hero-rise 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: hero-rise var(--archive-motion-slow) var(--archive-motion-enter) both;
 }
 
 /* Member pages: fade a section in after switching between profile, X and
@@ -391,7 +525,12 @@ body.glightbox-open {
 }
 
 .section-fade-in {
-  animation: section-fade-in 0.3s ease-out both;
+  animation: section-fade-in var(--archive-motion-slow) var(--archive-motion-enter) both;
+}
+
+@keyframes archive-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 /* Page entrances. The homepage drops in from above, member pages rise from
@@ -405,7 +544,7 @@ body.glightbox-open {
 
 .page-enter-down,
 .page-enter-up {
-  animation: page-enter 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: page-enter var(--archive-motion-slow) var(--archive-motion-enter) backwards;
 }
 
 .page-enter-down { --enter-y: -20px; }
@@ -422,11 +561,11 @@ body.glightbox-open {
 }
 
 .feed-card[data-shuffle="rise"] {
-  animation: feed-shuffle-rise 680ms cubic-bezier(0.45, 0, 0.25, 1);
+  animation: feed-shuffle-rise var(--archive-motion-slow) var(--archive-motion-enter);
 }
 
 .feed-card[data-shuffle="sink"] {
-  animation: feed-shuffle-sink 680ms cubic-bezier(0.45, 0, 0.25, 1);
+  animation: feed-shuffle-sink var(--archive-motion-slow) var(--archive-motion-enter);
 }
 
 @keyframes feed-shuffle-rise {

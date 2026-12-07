@@ -3,10 +3,11 @@
 import ArchiveEmptyState from "@/components/ArchiveEmptyState";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { AlertCircle, Heart, Info, Loader2, Play, X } from "lucide-react";
 import type { ArchivePage, ArchiveUser, Media, MediaArchiveItem, Tweet } from "@/lib/api";
 import { appendArchiveFilters, type ArchiveFilters } from "@/lib/archive-filters";
+import { archiveTransition } from "@/lib/archive-motion";
 import { loadGLightbox, preloadGLightbox, type LightboxInstance, type LightboxOptions } from "@/lib/glightbox";
 import TweetCard from "./TweetCard";
 import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
@@ -67,11 +68,11 @@ function MediaItem({ media, likes, onClick, onPreload }: {
           loading="lazy"
           decoding="async"
           onError={() => setIsError(true)}
-          className="w-full h-auto object-cover hover:opacity-90 transition duration-500"
-          alt="media"
+          className="w-full h-auto object-cover hover:opacity-90 transition"
+          alt={media.type === "video" ? "视频封面" : "图片"}
         />
       )}
-      <div className="absolute inset-0 bg-media-background/60 opacity-0 group-hover:opacity-100 transition duration-300 flex items-end justify-start p-3">
+      <div className="absolute inset-0 bg-media-background/60 opacity-0 group-hover:opacity-100 transition flex items-end justify-start p-3">
         <div className="flex items-center gap-2 text-white font-bold text-sm drop-shadow-md">
           <Heart fill="white" size={16} />
           <span>{likes}</span>
@@ -105,6 +106,7 @@ function subscribeToViewport(callback: () => void) {
 }
 
 export default function MediaGrid({ initialItems, total, nextOffset: initialNextOffset, slug, user, filters }: MediaGridProps) {
+  const reduced = useReducedMotion();
   const [items, setItems] = useState(initialItems);
   const [nextOffset, setNextOffset] = useState(initialNextOffset);
   const [isLoading, setIsLoading] = useState(false);
@@ -270,17 +272,15 @@ export default function MediaGrid({ initialItems, total, nextOffset: initialNext
             {isLightboxOpen && !isLightboxClosing && !isCardOpen && (
               <motion.button
                 key="view-btn"
-                aria-label="View post"
+                aria-label="查看推文"
                 onClick={(event) => { event.stopPropagation(); setIsCardOpen(true); }}
-                initial={{ opacity: 0, y: -20, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1, transition: { delay: 0.35, type: "spring", stiffness: 200, damping: 20 } }}
-                exit={{ opacity: 0, scale: 0.9, y: -10, transition: { duration: 0.2 } }}
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-                className="absolute top-4 left-4 sm:top-6 sm:left-6 pointer-events-auto bg-black/50 hover:bg-black/70 text-white px-4 py-2 rounded-full flex items-center gap-2 border border-white/20 cursor-pointer shadow-sm"
+                initial={{ opacity: 0, ...(reduced ? {} : { y: -20, scale: 0.9 }) }}
+                animate={{ opacity: 1, ...(reduced ? {} : { y: 0, scale: 1 }), transition: { ...archiveTransition("fast", reduced), delay: reduced ? 0 : 0.35 } }}
+                exit={{ opacity: 0, ...(reduced ? {} : { scale: 0.9, y: -10 }), transition: archiveTransition("fast", reduced, true) }}
+                className="absolute top-4 left-4 sm:top-6 sm:left-6 pointer-events-auto bg-black/50 hover:bg-black/70 text-white px-4 py-2 rounded-full flex items-center gap-2 border border-white/20 cursor-pointer shadow-sm motion-safe:transition-transform motion-safe:hover:scale-105 motion-safe:active:scale-95"
               >
                 <Info size={16} aria-hidden="true" />
-                <span className="text-sm font-bold hidden sm:inline">View post</span>
+                <span className="text-sm font-bold hidden sm:inline">查看推文</span>
               </motion.button>
             )}
           </AnimatePresence>
@@ -293,29 +293,24 @@ export default function MediaGrid({ initialItems, total, nextOffset: initialNext
           <DialogContent
             showCloseButton={false}
             disableZoomAnimation
-            overlayClassName="z-[10000000] bg-black/60 duration-200"
+            overlayClassName="z-[10000000] bg-black/60"
             className="media-tweet-dialog-content z-[10000001] w-full max-w-lg p-0 bg-transparent dark:bg-transparent ring-0"
           >
-            <DialogTitle className="sr-only">Archived tweet details</DialogTitle>
-            <motion.button
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
+            <DialogTitle className="sr-only">推文详情</DialogTitle>
+            <button
               onClick={() => setIsCardOpen(false)}
-              className="icon-control absolute -top-12 right-0 p-2 text-white/80 transition cursor-pointer"
-              aria-label="Close tweet details"
+              className="icon-control absolute -top-12 right-0 p-2 text-white/80 transition cursor-pointer motion-safe:hover:scale-110 motion-safe:active:scale-90"
+              aria-label="关闭推文详情"
             >
               <X size={16} aria-hidden="true" />
-            </motion.button>
+            </button>
             <div className="shadow-sm rounded-2xl overflow-hidden">
               <AnimatePresence mode="popLayout">
                 <motion.div
                   key={activeSlideTweet.id}
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  initial={{ opacity: 0, ...(reduced ? {} : { x: 20 }) }}
+                  animate={{ opacity: 1, ...(reduced ? {} : { x: 0 }), transition: archiveTransition("base", reduced) }}
+                  exit={{ opacity: 0, ...(reduced ? {} : { x: -20 }), transition: archiveTransition("base", reduced, true) }}
                 >
                   <TweetCard tweet={activeSlideTweet} user={user} hideMedia />
                 </motion.div>
@@ -331,12 +326,12 @@ export default function MediaGrid({ initialItems, total, nextOffset: initialNext
         }
 
         .media-tweet-dialog-content[data-state="closed"] {
-          animation: media-tweet-out 200ms ease-out forwards;
+          animation: media-tweet-out var(--archive-motion-base-exit) var(--archive-motion-exit) forwards;
         }
 
         @media (prefers-reduced-motion: reduce) {
           .media-tweet-dialog-content[data-state="closed"] {
-            animation-duration: 0.01ms;
+            animation-name: archive-fade-out;
           }
         }
       `}</style>
