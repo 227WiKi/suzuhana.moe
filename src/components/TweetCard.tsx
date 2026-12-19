@@ -1,9 +1,11 @@
 "use client";
 
-import type { ArchiveUser, Tweet } from "@/lib/api";
+import { useState } from "react";
+import type { ArchiveUser, Tweet, TweetReference } from "@/lib/api";
+import { formatArchiveDate } from "@/lib/archive-date";
 import ImageGallery from "./ImageGallery";
 import RichText from "./RichText";
-import { CalendarDays, MessageCircle, Repeat, Heart } from "lucide-react";
+import { CalendarDays, MessageCircle, Repeat, Heart, User } from "lucide-react";
 
 interface TweetCardProps {
   tweet: Tweet;
@@ -11,30 +13,62 @@ interface TweetCardProps {
   hideMedia?: boolean;
 }
 
-const dateFormatter = new Intl.DateTimeFormat('zh-CN', {
-  dateStyle: 'long',
-});
+function Avatar({ src, name, className }: { src?: string; name: string; className: string }) {
+  const [failed, setFailed] = useState(false);
 
-function formatDate(dateString: string | undefined) {
-  if (!dateString) return '';
-
-  let cleanString = dateString;
-
-  if (dateString.includes(' -')) {
-     cleanString = dateString.split(' -')[0];
-  } else if (dateString.includes(' +')) {
-     cleanString = dateString.split(' +')[0];
+  if (!src || failed) {
+    const initial = Array.from(name.trim())[0]?.toUpperCase();
+    return (
+      <span
+        aria-hidden="true"
+        className={`${className} inline-flex items-center justify-center rounded-full bg-muted text-muted-foreground border border-border select-none`}
+      >
+        {initial || <User size={14} aria-hidden="true" />}
+      </span>
+    );
   }
 
-  const safeDateString = cleanString.replace(/-/g, '/');
+  return (
+    <img
+      src={src}
+      alt={name}
+      className={`${className} rounded-full object-cover`}
+      loading="lazy"
+      onError={() => setFailed(true)}
+    />
+  );
+}
 
-  const date = new Date(safeDateString);
+function QuotedPost({ post, hideMedia }: { post: TweetReference; hideMedia: boolean }) {
+  const media = post.media ?? [];
+  const name = post.name || (post.screen_name ? `@${post.screen_name}` : "未知用户");
+  const fallbackText = post.unavailable ? "原推暂不可用" : media.length > 0 ? "" : "查看原推文";
+  const text = post.text || fallbackText;
 
-  if (isNaN(date.getTime())) {
-    return '';
-  }
-
-  return dateFormatter.format(date);
+  return (
+    <div className="mt-3 border border-border rounded-xl p-3 bg-muted dark:bg-black/30 hover:bg-muted dark:hover:bg-black/50 transition overflow-hidden">
+      <div className="flex items-center gap-2 mb-2">
+        <Avatar src={post.avatar} name={post.name || post.screen_name || ""} className="w-5 h-5 shrink-0 text-[10px]" />
+        <span className="font-bold text-sm truncate text-foreground">{name}</span>
+        {post.name && post.screen_name && (
+          <span className="text-muted-foreground text-sm truncate">@{post.screen_name}</span>
+        )}
+      </div>
+      {text && (
+        <div className="text-sm text-foreground dark:text-muted-foreground whitespace-pre-wrap leading-5">
+          <RichText
+            text={text}
+            preventPropagation={true}
+          />
+        </div>
+      )}
+      {!hideMedia && media.length > 0 && (
+        <div className={text ? "mt-2" : undefined}>
+          <ImageGallery media={media} />
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function TweetCard({ tweet, user, hideMedia = false }: TweetCardProps) {
@@ -72,12 +106,10 @@ export default function TweetCard({ tweet, user, hideMedia = false }: TweetCardP
 
       <div className="flex gap-4">
         <div className="shrink-0">
-          <img
+          <Avatar
             src={displayUser.avatar}
-            alt={displayName}
-            className="w-11 h-11 rounded-full object-cover border border-border hover:opacity-90 transition"
-            loading="lazy"
-            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+            name={displayName || displayUser.screen_name || ""}
+            className="w-11 h-11 text-base border border-border hover:opacity-90 transition"
           />
         </div>
 
@@ -86,10 +118,12 @@ export default function TweetCard({ tweet, user, hideMedia = false }: TweetCardP
             <span className="font-bold text-foreground truncate hover:underline text-base">
               {displayName}
             </span>
-            <span className="text-muted-foreground text-sm truncate">@{displayUser.screen_name}</span>
+            {displayUser.screen_name && (
+              <span className="text-muted-foreground text-sm truncate">@{displayUser.screen_name}</span>
+            )}
             <time dateTime={tweet.date?.slice(0, 10)} className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground">
               <CalendarDays size={16} aria-hidden="true" />
-              {formatDate(tweet.date)}
+              {formatArchiveDate(tweet.date || "")}
             </time>
           </div>
 
@@ -102,26 +136,9 @@ export default function TweetCard({ tweet, user, hideMedia = false }: TweetCardP
 
           {!hideMedia && mediaItems.length > 0 && <ImageGallery media={mediaItems} />}
 
-          {isQuote && tweet.rt_info && (
-            <div className="mt-3 border border-border rounded-xl p-3 bg-muted dark:bg-black/30 hover:bg-muted dark:hover:bg-black/50 transition overflow-hidden">
-              <div className="flex items-center gap-2 mb-2">
-                <img
-                  src={tweet.rt_info.avatar}
-                  className="w-5 h-5 rounded-full object-cover"
-                  alt={tweet.rt_info.name}
-                  onError={(e) => e.currentTarget.style.display='none'}
-                />
-                <span className="font-bold text-sm truncate text-foreground">{tweet.rt_info.name}</span>
-                <span className="text-muted-foreground text-sm truncate">@{tweet.rt_info.screen_name}</span>
-              </div>
-              <div className="text-sm text-foreground dark:text-muted-foreground whitespace-pre-wrap leading-5">
-                 <RichText
-                   text={tweet.rt_info.text || "查看原推文"}
-                   preventPropagation={true}
-                 />
-              </div>
-            </div>
-          )}
+          {isQuote && tweet.rt_info && <QuotedPost post={tweet.rt_info} hideMedia={hideMedia} />}
+
+          {isRetweet && tweet.quoted_info && <QuotedPost post={tweet.quoted_info} hideMedia={hideMedia} />}
 
           <dl className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
             {[

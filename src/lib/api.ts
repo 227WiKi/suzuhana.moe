@@ -25,6 +25,21 @@ export interface TweetStats {
   likes: number;
 }
 
+/**
+ * The original post a retweet or quote points at. `id`, `unavailable` and
+ * `media` are optional so archives written before they existed still load.
+ */
+export interface TweetReference {
+  id?: string;
+  name: string;
+  screen_name: string;
+  avatar: string;
+  text: string;
+  type?: string;
+  unavailable?: boolean;
+  media?: Media[];
+}
+
 export interface Tweet {
   id: string;
   date: string;
@@ -32,13 +47,10 @@ export interface Tweet {
   media: Media[];
   stats: TweetStats;
   is_rt: boolean;
-  rt_info?: {
-    name: string;
-    screen_name: string;
-    avatar: string;
-    text: string;
-    type?: string;
-  } | null;
+  is_reply?: boolean;
+  rt_info?: TweetReference | null;
+  /** A quote nested inside a plain retweet: the retweeted post quoted this one. */
+  quoted_info?: TweetReference | null;
 }
 
 export interface TimelineEvent {
@@ -229,9 +241,17 @@ interface RawMediaEntity {
   video_info?: { variants?: Array<{ url?: string }> };
 }
 
-interface RawTweet extends Omit<Tweet, "media"> {
-  media?: string[] | Media[];
+type RawMediaList = string[] | Media[];
+
+interface RawTweetReference extends Omit<TweetReference, "media"> {
+  media?: RawMediaList;
+}
+
+interface RawTweet extends Omit<Tweet, "media" | "rt_info" | "quoted_info"> {
+  media?: RawMediaList;
   extended_entities?: { media?: RawMediaEntity[] };
+  rt_info?: RawTweetReference | null;
+  quoted_info?: RawTweetReference | null;
 }
 
 interface RawMediaMapItem {
@@ -342,6 +362,35 @@ export function getUserData(slug: string, platform: ArchivePlatform = "twitter")
   }
 }
 
+/** Turns media keys into `Media` through the archive's media map; a list that is already `Media[]` passes through. */
+function resolveMedia(keys: RawMediaList | undefined, mediaMap: Record<string, RawMediaMapItem>): Media[] {
+  if (!Array.isArray(keys) || keys.length === 0) return [];
+  if (typeof keys[0] !== "string") return keys as Media[];
+  return (keys as string[]).flatMap((id) => {
+    const item = mediaMap[id];
+    if (!item?.url) return [];
+    return [{
+      type: item.type === "video" ? "video" as const : "photo" as const,
+      url: item.url,
+      thumbnail_url: item.thumbnail_url || item.url,
+    }];
+  });
+}
+
+function resolveReference(
+  reference: RawTweetReference | null | undefined,
+  mediaMap: Record<string, RawMediaMapItem>,
+): TweetReference | null | undefined {
+  if (!reference) return reference;
+  const { media, ...rest } = reference;
+  return media === undefined ? rest : { ...rest, media: resolveMedia(media, mediaMap) };
+}
+
+/** Full date string, then a zero-padded ID, so posts from the same second keep one fixed order. */
+function tweetSortKey(tweet: Pick<Tweet, "date" | "id">) {
+  return `${tweet.date || ""} ${(tweet.id || "").padStart(20, "0")}`;
+}
+
 export const getTweets = cache(async (slug: string): Promise<Tweet[]> => {
   try {
     const [rawTweets, mediaMap] = await Promise.all([loadRawTweets(slug), loadMediaMap(slug)]);
@@ -350,15 +399,7 @@ export const getTweets = cache(async (slug: string): Promise<Tweet[]> => {
     for (const rawTweet of rawTweets) {
       let media: Media[] = [];
       if (Array.isArray(rawTweet.media) && typeof rawTweet.media[0] === "string") {
-        media = (rawTweet.media as string[]).flatMap((id) => {
-          const item = mediaMap[id];
-          if (!item?.url) return [];
-          return [{
-            type: item.type === "video" ? "video" as const : "photo" as const,
-            url: item.url,
-            thumbnail_url: item.thumbnail_url || item.url,
-          }];
-        });
+        media = resolveMedia(rawTweet.media, mediaMap);
       } else if (rawTweet.extended_entities?.media) {
         media = rawTweet.extended_entities.media.flatMap((item) => {
           const url = item.video_info?.variants?.[0]?.url || item.media_url_https;
@@ -373,15 +414,21 @@ export const getTweets = cache(async (slug: string): Promise<Tweet[]> => {
         media = rawTweet.media as Media[];
       }
 
-      unique.set(rawTweet.id, {
-        ...rawTweet,
+      const { quoted_info: rawQuotedInfo, ...rawFields } = rawTweet;
+      const tweet: Tweet = {
+        ...rawFields,
         media,
         stats: rawTweet.stats || { replies: 0, retweets: 0, likes: 0 },
         is_rt: Boolean(rawTweet.is_rt),
-      });
+        rt_info: resolveReference(rawTweet.rt_info, mediaMap),
+      };
+      if (rawQuotedInfo !== undefined) {
+        tweet.quoted_info = resolveReference(rawQuotedInfo, mediaMap);
+      }
+      unique.set(rawTweet.id, tweet);
     }
 
-    return Array.from(unique.values()).sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    return Array.from(unique.values()).sort((a, b) => tweetSortKey(b).localeCompare(tweetSortKey(a)));
   } catch {
     console.warn(`No tweets found for ${slug}`);
     return [];
@@ -402,6 +449,7 @@ const getTweetPageCached = cache(async (
     await getTweets(slug),
     { from, to, order },
     (tweet) => tweet.date,
+    tweetSortKey,
   );
   const limit = Math.min(Math.max(requestedLimit, 1), 5000);
   let start = Math.min(offset, tweets.length);
@@ -471,6 +519,7 @@ const getMediaArchive = cache(async (
     await getTweets(slug),
     { from, to, order },
     (tweet) => tweet.date,
+    tweetSortKey,
   );
   return tweets.flatMap((tweet) => tweet.media.map((media) => ({ media, tweet })));
 });

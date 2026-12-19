@@ -100,6 +100,23 @@ function getMediaPageUrl(slug: string, offset: number, limit: number, filters: A
   return `/api/archive/${encodeURIComponent(slug)}/media?${params.toString()}`;
 }
 
+// Matches the per-request cap in getMediaPage (src/lib/api.ts).
+const MAX_MEDIA_PAGE_SIZE = 5000;
+
+/** Loads the whole filtered media list for the lightbox, one capped page at a time. */
+async function fetchAllMedia(slug: string, total: number, filters: ArchiveFilters) {
+  const allItems: MediaArchiveItem[] = [];
+  let offset: number | null = 0;
+  while (offset !== null && offset < total) {
+    const response = await fetch(getMediaPageUrl(slug, offset, Math.min(total - offset, MAX_MEDIA_PAGE_SIZE), filters));
+    if (!response.ok) throw new Error(`Full media archive returned ${response.status}`);
+    const page = await response.json() as ArchivePage<MediaArchiveItem>;
+    allItems.push(...page.items);
+    offset = page.items.length > 0 ? page.nextOffset : null;
+  }
+  return allItems;
+}
+
 function subscribeToViewport(callback: () => void) {
   window.addEventListener("resize", callback, { passive: true });
   return () => window.removeEventListener("resize", callback);
@@ -181,21 +198,22 @@ export default function MediaGrid({ initialItems, total, nextOffset: initialNext
   }, [isLightboxOpen]);
 
   const openLightbox = useCallback(async (clickedItem: MediaArchiveItem) => {
-    const [GLightbox, response] = await Promise.all([
+    const [GLightbox, fullItems] = await Promise.all([
       loadGLightbox(),
       items.length >= total
         ? Promise.resolve(null)
-        : fetch(getMediaPageUrl(slug, 0, total, filters)),
+        : fetchAllMedia(slug, total, filters),
     ]);
-    let archiveItems = items;
-    if (response) {
-      if (!response.ok) throw new Error(`Full media archive returned ${response.status}`);
-      archiveItems = ((await response.json()) as ArchivePage<MediaArchiveItem>).items;
+    const isClickedItem = (item: MediaArchiveItem) =>
+      item.tweet.id === clickedItem.tweet.id && item.media.url === clickedItem.media.url;
+    let archiveItems = fullItems ?? items;
+    let clickedIndex = archiveItems.findIndex(isClickedItem);
+    if (clickedIndex < 0 && archiveItems !== items) {
+      // The full list drifted from what is on screen (e.g. a stale cached page):
+      // fall back to the loaded items, which always contain the clicked one.
+      archiveItems = items;
+      clickedIndex = archiveItems.findIndex(isClickedItem);
     }
-
-    const clickedIndex = archiveItems.findIndex((item) =>
-      item.tweet.id === clickedItem.tweet.id && item.media.url === clickedItem.media.url,
-    );
     lightboxRef.current?.destroy();
     const lightboxOptions = {
       elements: archiveItems.map((item) => item.media.type === "video"
