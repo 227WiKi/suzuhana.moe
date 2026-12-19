@@ -28,5 +28,17 @@
     "title": "成为イマドキガール",
     "description": "成为富士电视台「めざましテレビ」的イマドキガール。",
     "type": "milestone"
+  },
+  {
+    "date": "2026-09-23",
+    "title": "宣布毕业",
+    "description": "宣布将在 2026 年 12 月 15 日举办的毕业演唱会后从 22/7 毕业。",
+    "type": "graduation"
+  },
+  {
+    "date": "2026-12-15",
+    "title": "正式毕业",
+    "description": "在 Shibuya LOVEZ 举办「麻丘真央 卒業コンサート 〜韋駄天の花道〜」，以此作为 22/7 麻丘真央的最后一场演出，正式毕业。",
+    "type": "graduation"
   }
 ]
