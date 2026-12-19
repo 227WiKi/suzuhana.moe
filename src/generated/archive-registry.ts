@@ -43,6 +43,12 @@ export const archiveRegistry: Record<string, MemberArchiveLoaders> = {
   "mao": {
     "profile": () => import("../../data/mao/profile.json"),
     "timeline": () => import("../../data/mao/timeline.json"),
+    twitter: {
+      "user": () => import("../../data/mao/twitter/user.json"),
+      "meta": () => import("../../data/mao/twitter/meta.json"),
+      "tweets": () => import("../../data/mao/twitter/tweets.json"),
+      "media_map": () => import("../../data/mao/twitter/media_map.json"),
+    },
     instagram: {
       "user": () => import("../../data/mao/instagram/user.json"),
       "meta": () => import("../../data/mao/instagram/meta.json"),

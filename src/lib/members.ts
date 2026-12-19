@@ -69,6 +69,7 @@ export const MEMBERS: Member[] = [
     name: "麻丘真央",
     avatar: "https://res.227wiki.eu.org/members/mao/profile/avatars/16th.jpg",
     accounts: {
+      twitter: "mao_asaoka227",
       instagram: "asaoka_mao__",
       tiktok: "mao_asaoka",
       blog: "https://blog.227wiki.eu.org/categories/%E6%88%90%E5%91%98%E5%8D%9A%E5%AE%A2/%E9%BA%BB%E4%B8%98%E7%9C%9F%E5%A4%AE/",
