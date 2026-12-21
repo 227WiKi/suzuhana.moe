@@ -17,6 +17,9 @@ export interface Media {
   type: "photo" | "video";
   url: string;
   thumbnail_url: string;
+  /** Pixel size of the original, when the archive recorded it. */
+  width?: number;
+  height?: number;
 }
 
 export interface TweetStats {
@@ -48,9 +51,18 @@ export interface Tweet {
   stats: TweetStats;
   is_rt: boolean;
   is_reply?: boolean;
+  reply_to_id?: string;
+  reply_to_user_id?: string;
+  reply_to_screen_name?: string;
+  conversation_id?: string;
   rt_info?: TweetReference | null;
   /** A quote nested inside a plain retweet: the retweeted post quoted this one. */
   quoted_info?: TweetReference | null;
+  /**
+   * The member's own replies under this post, oldest first, shown as one
+   * thread. Only set on the tweet pages; `getTweets` stays a flat list.
+   */
+  threadReplies?: Tweet[];
 }
 
 export interface TimelineEvent {
@@ -239,6 +251,7 @@ interface RawMediaEntity {
   type?: string;
   media_url_https?: string;
   video_info?: { variants?: Array<{ url?: string }> };
+  original_info?: { width?: number; height?: number };
 }
 
 type RawMediaList = string[] | Media[];
@@ -258,6 +271,8 @@ interface RawMediaMapItem {
   type?: string;
   url?: string;
   thumbnail_url?: string;
+  w?: number;
+  h?: number;
 }
 
 function moduleValue<T>(module: { default?: T } | T): T {
@@ -363,6 +378,13 @@ export function getUserData(slug: string, platform: ArchivePlatform = "twitter")
 }
 
 /** Turns media keys into `Media` through the archive's media map; a list that is already `Media[]` passes through. */
+/** Keeps a width/height pair only when both sides are usable. */
+function mediaSize(width: unknown, height: unknown): Pick<Media, "width" | "height"> {
+  return typeof width === "number" && typeof height === "number" && width > 0 && height > 0
+    ? { width, height }
+    : {};
+}
+
 function resolveMedia(keys: RawMediaList | undefined, mediaMap: Record<string, RawMediaMapItem>): Media[] {
   if (!Array.isArray(keys) || keys.length === 0) return [];
   if (typeof keys[0] !== "string") return keys as Media[];
@@ -373,6 +395,7 @@ function resolveMedia(keys: RawMediaList | undefined, mediaMap: Record<string, R
       type: item.type === "video" ? "video" as const : "photo" as const,
       url: item.url,
       thumbnail_url: item.thumbnail_url || item.url,
+      ...mediaSize(item.w, item.h),
     }];
   });
 }
@@ -408,6 +431,7 @@ export const getTweets = cache(async (slug: string): Promise<Tweet[]> => {
             type: item.type === "video" ? "video" as const : "photo" as const,
             url,
             thumbnail_url: item.media_url_https || url,
+            ...mediaSize(item.original_info?.width, item.original_info?.height),
           }];
         });
       } else if (Array.isArray(rawTweet.media)) {
@@ -435,6 +459,72 @@ export const getTweets = cache(async (slug: string): Promise<Tweet[]> => {
   }
 });
 
+/** A plain retweet is someone else's post; a quote tweet is the member's own. */
+function isOwnPost(tweet: Tweet) {
+  return !tweet.is_rt || tweet.rt_info?.type === "quote";
+}
+
+/**
+ * Folds the member's replies to their own posts under the post that started
+ * the chain, so A → B → C becomes A with `threadReplies` [B, C], oldest first.
+ * Replies to other accounts, replies whose parent is not in the archive and
+ * reply loops stay as standalone posts. Input and output keep the same order.
+ */
+function groupSelfReplies(tweets: Tweet[], handle: string | undefined): Tweet[] {
+  const byId = new Map(tweets.map((tweet) => [tweet.id, tweet]));
+  const ownHandle = handle?.toLowerCase();
+
+  const parentOf = (tweet: Tweet) => {
+    if (!tweet.is_reply || tweet.is_rt || !tweet.reply_to_id || tweet.reply_to_id === tweet.id) return undefined;
+    if (ownHandle && tweet.reply_to_screen_name && tweet.reply_to_screen_name.toLowerCase() !== ownHandle) {
+      return undefined;
+    }
+    const parent = byId.get(tweet.reply_to_id);
+    return parent && isOwnPost(parent) ? parent : undefined;
+  };
+
+  const rootOf = (tweet: Tweet) => {
+    const visited = new Set([tweet.id]);
+    let current = tweet;
+    for (let parent = parentOf(current); parent; parent = parentOf(current)) {
+      if (visited.has(parent.id)) return undefined;
+      visited.add(parent.id);
+      current = parent;
+    }
+    return current === tweet ? undefined : current;
+  };
+
+  const repliesByRoot = new Map<string, Tweet[]>();
+  const roots: Tweet[] = [];
+  for (const tweet of tweets) {
+    const root = rootOf(tweet);
+    if (!root) {
+      roots.push(tweet);
+      continue;
+    }
+    const replies = repliesByRoot.get(root.id) ?? [];
+    replies.push(tweet);
+    repliesByRoot.set(root.id, replies);
+  }
+  if (repliesByRoot.size === 0) return tweets;
+
+  return roots.map((tweet) => {
+    const replies = repliesByRoot.get(tweet.id);
+    if (!replies) return tweet;
+    replies.sort((a, b) => tweetSortKey(a).localeCompare(tweetSortKey(b)));
+    return { ...tweet, threadReplies: replies };
+  });
+}
+
+/** The tweet list as shown on the tweet pages: one entry per post or self-reply thread. */
+const getTweetThreads = cache(async (slug: string): Promise<Tweet[]> => (
+  groupSelfReplies(await getTweets(slug), getMemberBySlug(slug)?.accounts.twitter)
+));
+
+function threadPosts(tweet: Tweet) {
+  return tweet.threadReplies ? [tweet, ...tweet.threadReplies] : [tweet];
+}
+
 const getTweetPageCached = cache(async (
   slug: string,
   offset: number,
@@ -445,9 +535,15 @@ const getTweetPageCached = cache(async (
   order: ArchiveFilters["order"],
   targetPostId: string,
 ): Promise<ArchivePage<Tweet>> => {
+  // A thread stays whole when any of its posts falls in the date range, and
+  // takes the place of the post that started it.
+  const inRange = (date: string) => {
+    const day = date.substring(0, 10);
+    return (!from || day >= from) && (!to || day <= to);
+  };
   const tweets = applyArchiveFilters(
-    await getTweets(slug),
-    { from, to, order },
+    (await getTweetThreads(slug)).filter((tweet) => threadPosts(tweet).some((post) => inRange(post.date))),
+    { from: "", to: "", order },
     (tweet) => tweet.date,
     tweetSortKey,
   );
@@ -456,12 +552,14 @@ const getTweetPageCached = cache(async (
   let end = Math.min(start + limit, tweets.length);
   let targetId: string | undefined;
 
+  // A reply inside a thread resolves to its thread's slot but stays the
+  // scroll target, so the page opens on the reply itself.
   const postIndex = offset === 0 && targetPostId
-    ? tweets.findIndex((tweet) => tweet.id === targetPostId)
+    ? tweets.findIndex((tweet) => threadPosts(tweet).some((post) => post.id === targetPostId))
     : -1;
 
   if (postIndex >= 0) {
-    targetId = tweets[postIndex].id;
+    targetId = targetPostId;
     start = postIndex;
     end = Math.min(start + limit, tweets.length);
   } else if (offset === 0 && targetDate) {

@@ -226,7 +226,7 @@ export default function HomePostFeed(props: HomePostFeedProps) {
             >
               <div inert={!isShortMedia} className="[zoom:0.75] [&>article]:mb-0 group-hover:[&>article]:shadow-lg group-focus-within:[&>article]:shadow-lg [&_.grid.rounded-xl]:aspect-[2/1] [@media(max-height:800px)]:[zoom:0.65]">
                 {item.kind === "x"
-                  ? <TweetCard tweet={item.tweet} user={item.user} />
+                  ? <TweetCard tweet={item.tweet} user={item.user} galleryLayout="grid" />
                   : item.kind === "instagram"
                     ? <InstagramPostCard post={item.post} user={item.user} />
                     : <ShortMediaFeedCard item={item} />}

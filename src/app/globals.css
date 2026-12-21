@@ -88,6 +88,15 @@
   animation: flash-highlight var(--archive-motion-slow) var(--archive-motion-enter) forwards;
 }
 
+/* Sideways media rows scroll by touch, trackpad or their arrow buttons. */
+@utility scrollbar-hide {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 .archive-calendar {
   --rdp-accent-color: var(--accent-solid);
   --rdp-accent-background-color: var(--accent-solid);
