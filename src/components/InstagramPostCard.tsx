@@ -1,12 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { formatArchiveDate } from "@/lib/archive-date";
 import type { ArchiveUser, InstagramPost } from "@/lib/api";
 import RichText from "./RichText";
 
 // Same header, caption and date layout as the post dialog in InstagramGrid,
 // laid out as a single card.
-export default function InstagramPostCard({ post, user }: { post: InstagramPost; user: ArchiveUser }) {
+export default function InstagramPostCard({ post, user, headerEnd }: { post: InstagramPost; user: ArchiveUser; headerEnd?: ReactNode }) {
   const image = post.images[0];
   return (
     <article className="w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow hover:shadow-md">
@@ -14,7 +15,8 @@ export default function InstagramPostCard({ post, user }: { post: InstagramPost;
         <div className="size-8 shrink-0 overflow-hidden rounded-full border border-border bg-muted">
           <img src={user.avatar} alt="" className="size-full object-cover" />
         </div>
-        <span className="truncate text-sm font-bold tracking-tight text-foreground">{user.screen_name}</span>
+        <span className="min-w-0 flex-1 truncate text-sm font-bold tracking-tight text-foreground">{user.screen_name}</span>
+        {headerEnd}
       </div>
       {image ? (
         <div className="aspect-[16/10] w-full bg-muted">

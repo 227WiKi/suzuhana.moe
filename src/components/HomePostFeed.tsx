@@ -5,8 +5,10 @@ import { formatArchiveDate } from "@/lib/archive-date";
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { Instagram } from "lucide-react";
 import type { ArchiveUser, InstagramPost, TikTokPost, TikTokUser, Tweet, XiaohongshuPost, XiaohongshuUser } from "@/lib/api";
 import TikTokIcon from "./icons/TikTokIcon";
+import XIcon from "./icons/XIcon";
 import XiaohongshuIcon from "./icons/XiaohongshuIcon";
 import TweetCard from "./TweetCard";
 import InstagramPostCard from "./InstagramPostCard";
@@ -65,7 +67,7 @@ const subscribeToHydration = () => () => undefined;
 // Fixed-height frame: one card pinned top-left, the other bottom-right. On short
 // screens the cards overlap more instead of pushing the hero past the fold.
 const FRAME = "h-[min(36rem,calc(100svh-12rem))] min-h-[26rem]";
-const shortMediaPlatformNames = { tiktok: "TikTok", xiaohongshu: "小红书" };
+const sourceLabels = { x: "来自 X", instagram: "来自 Instagram", tiktok: "来自 TikTok", xiaohongshu: "来自小红书" };
 
 function randomOf<T>(items: readonly T[]) {
   return items.length ? items[Math.floor(Math.random() * items.length)] : undefined;
@@ -137,22 +139,33 @@ function pickItems({ tweets, posts, tikTokPosts, xiaohongshuPosts, users }: Home
   }));
 }
 
+// Sizes undo the card zoom (0.75, or 0.65 on short screens) so the marks draw
+// like the ones on the member cards: 16px icons and a 24px wide wordmark.
+// Slightly soft until the card is hovered or focused; touch screens have no
+// hover, so there they stay at full strength.
+function PlatformMark({ kind }: { kind: FeedItem["kind"] }) {
+  const iconSize = "size-[21px] [@media(max-height:800px)]:size-[24px]";
+  return (
+    <span role="img" lang="zh-CN" aria-label={sourceLabels[kind]} className="flex h-6 shrink-0 items-center transition-opacity duration-(--archive-motion-base) [@media(hover:hover)]:opacity-80 group-hover:opacity-100 group-focus-within:opacity-100">
+      {kind === "x" && <XIcon className={`${iconSize} text-social-twitter`} />}
+      {kind === "instagram" && <Instagram className={`${iconSize} text-social-instagram`} aria-hidden="true" />}
+      {kind === "tiktok" && <TikTokIcon className={`${iconSize} text-social-tiktok-mono`} />}
+      {kind === "xiaohongshu" && (
+        <XiaohongshuIcon height={14} viewBox="0 7.5 24 9" className="w-[32px] text-social-xiaohongshu [@media(max-height:800px)]:w-[37px]" />
+      )}
+    </span>
+  );
+}
+
 function ShortMediaFeedCard({ item }: { item: Extract<FeedItem, { kind: "tiktok" | "xiaohongshu" }> }) {
   const { user, post } = item;
   const isXiaohongshu = item.kind === "xiaohongshu";
-  const platformName = shortMediaPlatformNames[item.kind];
   return (
     <article lang={isXiaohongshu ? "zh-CN" : undefined} className="w-full overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-shadow">
       <div className="flex items-center gap-3 border-b border-border p-4">
         {user.avatar && <Image src={user.avatar} alt="" width={32} height={32} unoptimized className="size-8 shrink-0 rounded-full border border-border object-cover" />}
         <span className="min-w-0 flex-1 truncate text-sm font-bold">{user.name}</span>
-        {/* The post link already announces the platform. */}
-        <span role="img" aria-label={platformName} title={platformName} aria-hidden="true" className={`shrink-0 ${isXiaohongshu ? "text-social-xiaohongshu" : "text-social-tiktok-mono"}`}>
-          {isXiaohongshu ? (
-            // Compensate for the card zoom so the wordmark draws about 24px wide.
-            <XiaohongshuIcon height={14} viewBox="0 7.5 24 9" className="w-[32px] [@media(max-height:800px)]:w-[37px]" />
-          ) : <TikTokIcon size={14} />}
-        </span>
+        <PlatformMark kind={item.kind} />
       </div>
       <div className="relative aspect-[16/10] w-full bg-muted">
         <Image src={post.poster} alt="" fill unoptimized className="object-cover" />
@@ -205,7 +218,7 @@ export default function HomePostFeed(props: HomePostFeedProps) {
           "--pull-y": first ? "-17%" : "14%",
         } as CSSProperties;
         const shuffleRole = shuffling === null ? undefined : shuffling === item.key ? "rise" : "sink";
-        const postKind = { x: "推文", instagram: "Instagram 帖子", tiktok: "TikTok 作品", xiaohongshu: "小红书笔记" }[item.kind];
+        const postKind = { x: "推文", instagram: "帖子", tiktok: "作品", xiaohongshu: "笔记" }[item.kind];
         const date = item.kind === "x" ? item.tweet.date : item.post.date;
         const isShortMedia = item.kind === "tiktok" || item.kind === "xiaohongshu";
         return (
@@ -221,19 +234,19 @@ export default function HomePostFeed(props: HomePostFeedProps) {
             className={`feed-card group absolute w-3/4 ${first ? "left-0 top-0" : "bottom-0 right-0"}`}
           >
             <div
-              title={isShortMedia ? shortMediaPlatformNames[item.kind] : undefined}
+              title={sourceLabels[item.kind]}
               className={`relative hero-rise ${first ? "" : "[animation-delay:150ms]"}`}
             >
               <div inert={!isShortMedia} className="[zoom:0.75] [&>article]:mb-0 group-hover:[&>article]:shadow-lg group-focus-within:[&>article]:shadow-lg [&_.grid.rounded-xl]:aspect-[2/1] [@media(max-height:800px)]:[zoom:0.65]">
                 {item.kind === "x"
-                  ? <TweetCard tweet={item.tweet} user={item.user} galleryLayout="grid" />
+                  ? <TweetCard tweet={item.tweet} user={item.user} galleryLayout="grid" headerEnd={<PlatformMark kind="x" />} />
                   : item.kind === "instagram"
-                    ? <InstagramPostCard post={item.post} user={item.user} />
+                    ? <InstagramPostCard post={item.post} user={item.user} headerEnd={<PlatformMark kind="instagram" />} />
                     : <ShortMediaFeedCard item={item} />}
               </div>
               <Link
                 href={item.href}
-                aria-label={`查看 ${item.user.name} 于 ${formatArchiveDate(date)} 发布的 ${postKind}`}
+                aria-label={`查看 ${item.user.name} 于 ${formatArchiveDate(date)} 发布的${postKind}，${sourceLabels[item.kind]}`}
                 className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
             </div>

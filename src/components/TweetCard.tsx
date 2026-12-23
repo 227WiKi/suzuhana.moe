@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ArchiveUser, Tweet, TweetReference } from "@/lib/api";
 import { formatArchiveDate } from "@/lib/archive-date";
 import ImageGallery, { type ImageGalleryLayout } from "./ImageGallery";
@@ -13,6 +13,8 @@ interface TweetCardProps {
   hideMedia?: boolean;
   /** The home feed keeps the fixed-ratio grid; archive pages scroll media sideways. */
   galleryLayout?: ImageGalleryLayout;
+  /** Shown at the right end of the author row, e.g. the platform mark on the home feed. */
+  headerEnd?: ReactNode;
 }
 
 function Avatar({ src, name, className }: { src?: string; name: string; className: string }) {
@@ -99,9 +101,10 @@ interface TweetPostProps {
   continuesThread?: boolean;
   /** Replies inside a thread need no "回复 @name" line: the thread line says it. */
   inThread?: boolean;
+  headerEnd?: ReactNode;
 }
 
-function TweetPost({ tweet, user, hideMedia, galleryLayout, continuesThread = false, inThread = false }: TweetPostProps) {
+function TweetPost({ tweet, user, hideMedia, galleryLayout, continuesThread = false, inThread = false, headerEnd }: TweetPostProps) {
   const mediaItems = tweet.media || [];
 
   const isRetweet = tweet.is_rt && tweet.rt_info?.type !== 'quote';
@@ -134,17 +137,20 @@ function TweetPost({ tweet, user, hideMedia, galleryLayout, continuesThread = fa
         </div>
 
         <div className={`flex-1 min-w-0 ${continuesThread ? "pb-5" : ""}`}>
-          <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
-            <span className="font-bold text-foreground truncate hover:underline text-base">
-              {displayName}
-            </span>
-            {displayUser.screen_name && (
-              <span className="text-muted-foreground text-sm truncate">@{displayUser.screen_name}</span>
-            )}
-            <time dateTime={tweet.date?.slice(0, 10)} className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground">
-              <CalendarDays size={16} aria-hidden="true" />
-              {formatArchiveDate(tweet.date || "")}
-            </time>
+          <div className="mb-2 flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-base">
+              <span className="font-bold text-foreground truncate hover:underline text-base">
+                {displayName}
+              </span>
+              {displayUser.screen_name && (
+                <span className="text-muted-foreground text-sm truncate">@{displayUser.screen_name}</span>
+              )}
+              <time dateTime={tweet.date?.slice(0, 10)} className="inline-flex shrink-0 items-center gap-1 text-sm text-muted-foreground">
+                <CalendarDays size={16} aria-hidden="true" />
+                {formatArchiveDate(tweet.date || "")}
+              </time>
+            </div>
+            {headerEnd}
           </div>
 
           {!inThread && <ReplyTarget tweet={tweet} />}
@@ -180,7 +186,7 @@ function TweetPost({ tweet, user, hideMedia, galleryLayout, continuesThread = fa
   );
 }
 
-export default function TweetCard({ tweet, user, hideMedia = false, galleryLayout = "carousel" }: TweetCardProps) {
+export default function TweetCard({ tweet, user, hideMedia = false, galleryLayout = "carousel", headerEnd }: TweetCardProps) {
   const replies = tweet.threadReplies ?? [];
 
   return (
@@ -203,6 +209,7 @@ export default function TweetCard({ tweet, user, hideMedia = false, galleryLayou
         hideMedia={hideMedia}
         galleryLayout={galleryLayout}
         continuesThread={replies.length > 0}
+        headerEnd={headerEnd}
       />
 
       {/* The member's own replies continue the post on the same card, joined by the thread line. */}
