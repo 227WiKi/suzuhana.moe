@@ -524,6 +524,20 @@ body.glightbox-open {
   animation: hero-rise var(--archive-motion-slow) var(--archive-motion-enter) both;
 }
 
+/* Homepage scroll cue: the arrow drifts down 3px and back twice once the hero
+   has settled, then rests. It sits on a wrapper so the arrow's own hover shift
+   adds to it instead of competing for the same property. */
+@keyframes scroll-cue {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 3px; }
+}
+
+.scroll-cue { display: inline-flex; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-cue { animation: scroll-cue 2.2s ease-in-out 1s 2; }
+}
+
 /* Member pages: fade a section in after switching between profile, X and
    Instagram. A CSS animation with fill-mode both holds the end value itself,
    so there is no gap between the animation ending and JS writing the final

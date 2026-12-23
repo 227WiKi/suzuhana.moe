@@ -203,9 +203,11 @@ export default async function GlobalLandingPage() {
                 </p>
               </div>
               <div className="hero-rise flex flex-wrap items-center gap-4 [animation-delay:240ms]">
-                <ScrollToButton targetId="archives" className={buttonVariants({ variant: 'outline', size: 'lg', className: 'border-border! shadow-xs' })}>
+                <ScrollToButton targetId="archives" className={buttonVariants({ variant: 'outline', size: 'lg', className: 'border-border! shadow-xs motion-safe:active:scale-[0.97]' })}>
                   浏览存档
-                  <ArrowDown aria-hidden="true" />
+                  <span className="scroll-cue">
+                    <ArrowDown aria-hidden="true" className="text-muted-foreground transition duration-(--archive-motion-base) group-hover/button:text-foreground motion-safe:group-hover/button:translate-y-0.5 motion-safe:group-focus-visible/button:translate-y-0.5" />
+                  </span>
                 </ScrollToButton>
               </div>
             </div>

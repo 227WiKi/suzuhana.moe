@@ -36,11 +36,11 @@ export default function FloatingActions() {
         <button
           type="button"
           onClick={scrollToTop}
-          className={`icon-control touch-target rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-all hover:bg-muted ${showTopBtn ? "pointer-events-auto opacity-100 translate-y-0" : "opacity-0 motion-safe:translate-y-10 duration-(--archive-motion-fast-exit) ease-(--archive-motion-exit)"}`}
+          className={`group/top icon-control touch-target rounded-full border border-border bg-card text-muted-foreground shadow-sm transition-all hover:bg-muted hover:text-foreground motion-safe:active:scale-95 ${showTopBtn ? "pointer-events-auto opacity-100 translate-y-0" : "opacity-0 motion-safe:translate-y-10 duration-(--archive-motion-fast-exit) ease-(--archive-motion-exit)"}`}
           title={topLabel}
           aria-label={topLabel}
         >
-          <ArrowUp size={16} aria-hidden="true" />
+          <ArrowUp size={16} aria-hidden="true" className="transition-transform duration-(--archive-motion-base) motion-safe:group-hover/top:-translate-y-0.5 motion-safe:group-focus-visible/top:-translate-y-0.5" />
         </button>
       </div>
     </div>
