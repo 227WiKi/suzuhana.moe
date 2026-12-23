@@ -67,7 +67,7 @@ export const MEMBERS: Member[] = [
   {
     slug: "mao",
     name: "麻丘真央",
-    avatar: "https://res.227wiki.eu.org/members/mao/profile/avatars/16th.jpg",
+    avatar: "https://res.227wiki.eu.org/members/mao/profile/avatars/graduated.jpg",
     accounts: {
       twitter: "mao_asaoka227",
       instagram: "asaoka_mao__",
