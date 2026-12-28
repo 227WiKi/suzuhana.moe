@@ -501,7 +501,7 @@ body.glightbox-open {
     animation-name: archive-fade-out;
   }
 
-  :is(.animate-fade-in-up, .hero-rise, .page-enter-up, .page-enter-down, .feed-card[data-shuffle],
+  :is(.animate-fade-in-up, .page-enter-up, .page-enter-down,
     .calendar-select-content[data-state="open"], .archive-filter-popover[data-state="open"],
     [data-slot="sheet-content"][data-state="open"], [data-slot="dropdown-menu-content"][data-state="open"],
     [data-slot="dropdown-menu-sub-content"][data-state="open"]) {
@@ -515,14 +515,50 @@ body.glightbox-open {
   .glightbox-container .gloader { animation: none; }
 }
 
-@keyframes hero-rise {
-  from { opacity: 0; transform: translateY(16px); }
+/* Homepage sentence, in reading order: each capsule slides in whole and the words
+   between them are typed out. Everything is always laid out and only transparent
+   until its turn (--at for a character), so nothing moves and there are no timers
+   to clean up. --for is how long the caret rests after a character. Without
+   motion the sentence is simply there. */
+@keyframes hero-swap {
+  from { opacity: 0; transform: translateY(0.2em); }
   to { opacity: 1; transform: none; }
 }
 
-.hero-rise {
-  animation: hero-rise var(--archive-motion-slow) var(--archive-motion-enter) both;
+@keyframes type-hidden {
+  from, to { opacity: 0; }
 }
+
+@keyframes type-caret {
+  from, to { opacity: 0.55; }
+}
+
+@keyframes type-caret-out {
+  from, 40% { opacity: 0.55; }
+  to { opacity: 0; }
+}
+
+.type-char { position: relative; }
+
+.type-char::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.04em);
+  width: max(1.5px, 0.04em);
+  height: 1em;
+  border-radius: 1px;
+  background: currentColor;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 -50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-swap { animation: hero-swap var(--archive-motion-slow) var(--archive-motion-enter) backwards; }
+  .type-char { animation: type-hidden var(--at) step-end backwards; }
+  .type-char::after { animation: type-caret var(--for) linear var(--at); }
+  .type-char[data-last]::after { animation: type-caret-out 700ms ease-out var(--at); }}
 
 /* Homepage scroll cue: the arrow drifts down 3px and back twice once the hero
    has settled, then rests. It sits on a wrapper so the arrow's own hover shift
@@ -572,58 +608,3 @@ body.glightbox-open {
 
 .page-enter-down { --enter-y: -20px; }
 .page-enter-up { --enter-y: 20px; }
-
-/* Homepage post feed. Shuffling swaps the two cards: both pull apart, away
-   from each other, change places in the stack at the widest point, then slide
-   back. The new stacking order is already set in state when the shuffle
-   starts; the rising card's keyframes hold it below the other card until the
-   halfway point, then above it for the slide back. */
-.feed-card {
-  z-index: var(--z);
-  rotate: var(--r);
-}
-
-.feed-card[data-shuffle="rise"] {
-  animation: feed-shuffle-rise var(--archive-motion-slow) var(--archive-motion-enter);
-}
-
-.feed-card[data-shuffle="sink"] {
-  animation: feed-shuffle-sink var(--archive-motion-slow) var(--archive-motion-enter);
-}
-
-@keyframes feed-shuffle-rise {
-  0% {
-    z-index: 0;
-    translate: 0 0;
-    rotate: var(--r);
-    scale: 1;
-  }
-  49.99% {
-    z-index: 0;
-  }
-  50% {
-    z-index: 3;
-    translate: var(--pull-x) var(--pull-y);
-    rotate: calc(var(--r) * 2.5);
-    scale: 1.03;
-  }
-  100% {
-    z-index: 3;
-    translate: 0 0;
-    rotate: var(--r);
-    scale: 1;
-  }
-}
-
-@keyframes feed-shuffle-sink {
-  0%, 100% {
-    translate: 0 0;
-    rotate: var(--r);
-    scale: 1;
-  }
-  50% {
-    translate: var(--pull-x) var(--pull-y);
-    rotate: calc(var(--r) * 2.5);
-    scale: 0.97;
-  }
-}

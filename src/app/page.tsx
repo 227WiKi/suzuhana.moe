@@ -1,142 +1,24 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  getInstagramPosts,
-  getTikTokPosts,
-  getTweets,
-  getUserData,
-  getUsers,
-  getXiaohongshuArchive,
-  type ArchiveUserSummary,
-  type Tweet,
-} from '@/lib/api';
+import { getUsers } from '@/lib/api';
+import { getHeroPosts } from '@/lib/hero-posts';
 import { ArrowDown, AtSign, GitCommitHorizontal, Github, Instagram } from 'lucide-react';
 import TikTokIcon from '@/components/icons/TikTokIcon';
 import HomeEntry from '@/components/HomeEntry';
-import HomePostFeed, { type FeedInstagramPost, type FeedTikTokPost, type FeedTweet, type FeedUsers, type FeedXiaohongshuPost } from '@/components/HomePostFeed';
+import HomeHero from '@/components/HomeHero';
 import ScrollToButton from '@/components/ScrollToButton';
 import ThemeToggle from '@/components/ThemeToggle';
 import XIcon from '@/components/icons/XIcon';
 import XiaohongshuIcon from '@/components/icons/XiaohongshuIcon';
 import { buttonVariants } from '@/components/ui/button';
-import { getXiaohongshuCover } from '@/lib/xiaohongshu';
+import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 const gradientText = 'bg-gradient-to-r from-brand-start to-brand-end bg-clip-text text-transparent';
-const POOL_PER_SOURCE = 12;
 const REPO_URL = 'https://github.com/227WiKi/suzuhana.moe';
 // Short hash injected by next.config.ts at build time; "dev" when git is unavailable.
 const BUILD_COMMIT = process.env.NEXT_PUBLIC_COMMIT_SHA || 'dev';
-
-function collapseLines(text: string) {
-  return text
-    .split('\n')
-    // Instagram captions often use invisible characters or a lone dot as spacer lines.
-    .map((line) => line.replace(/[\u200b-\u200d\u2060-\u2064\ufeff]/g, '').trim())
-    .filter((line) => line && line !== '.' && line !== '・')
-    .join('\n');
-}
-
-function sample<T>(items: T[], count: number) {
-  const pool = [...items];
-  const result: T[] = [];
-  while (pool.length && result.length < count) {
-    result.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
-  }
-  return result;
-}
-
-// Short original tweets with at most three photos; the feed crops the photo
-// grid to 2:1 so both cards fit in the first screen.
-function isCompactTweet(tweet: Tweet, text: string) {
-  const isReply = (tweet as { is_reply?: boolean }).is_reply;
-  return !tweet.is_rt
-    && !isReply
-    && text.length >= 12
-    && text.length <= 90
-    && text.split('\n').length <= 4
-    && tweet.media.length <= 3;
-}
-
-// A pool of candidates is built at render time; the client picks from it on every load.
-async function getFeedPool(members: ArchiveUserSummary[]) {
-  const sources = await Promise.all(members.map(async (member) => {
-    const [tweets, posts, tikTokPosts, twitterUser, instagramUser, tikTokUser, xiaohongshu] = await Promise.all([
-      member.accounts.twitter ? getTweets(member.slug) : [],
-      member.accounts.instagram ? getInstagramPosts(member.slug) : [],
-      member.accounts.tiktok ? getTikTokPosts(member.slug) : [],
-      member.accounts.twitter ? getUserData(member.slug, 'twitter') : null,
-      member.accounts.instagram ? getUserData(member.slug, 'instagram') : null,
-      member.accounts.tiktok ? getUserData(member.slug, 'tiktok') : null,
-      getXiaohongshuArchive(member.slug),
-    ]);
-
-    const feedTweets = tweets.flatMap((tweet): FeedTweet[] => {
-      const text = collapseLines(tweet.text.replace(/https?:\/\/t\.co\/\S+/g, ''));
-      if (!isCompactTweet(tweet, text)) return [];
-      return [{
-        key: `x-${tweet.id}`,
-        slug: member.slug,
-        href: `/${member.slug}/tweets?post=${encodeURIComponent(tweet.id)}`,
-        tweet: { ...tweet, text },
-      }];
-    });
-
-    const feedPosts = posts.flatMap((post): FeedInstagramPost[] => {
-      const text = collapseLines(post.text || '');
-      const image = post.media?.find((item) => item.type === 'image')?.url
-        || post.images.find((url) => !/\.mp4($|\?)/i.test(url));
-      if (!image || text.replace(/[#＃]\S+/g, '').trim().length < 8) return [];
-      const date = post.date.slice(0, 10);
-      return [{
-        key: `ig-${member.slug}-${post.id}`,
-        slug: member.slug,
-        href: `/${member.slug}/instagram?post=${encodeURIComponent(post.id)}`,
-        post: { id: post.id, date, text, images: [image] },
-      }];
-    });
-
-    const feedTikTokPosts = tikTokPosts.flatMap((post): FeedTikTokPost[] => {
-      const poster = post.poster_url || post.images?.[0];
-      if (!poster) return [];
-      return [{
-        key: `tiktok-${member.slug}-${post.id}`,
-        slug: member.slug,
-        href: `/${member.slug}/tiktok?post=${encodeURIComponent(post.id)}`,
-        post: { poster, date: post.date.slice(0, 10), text: post.text, mentions: post.mentions },
-      }];
-    });
-
-    const feedXiaohongshuPosts = (xiaohongshu?.posts ?? []).flatMap((post): FeedXiaohongshuPost[] => {
-      const { url: poster } = getXiaohongshuCover(post);
-      if (!poster) return [];
-      return [{
-        key: `xiaohongshu-${member.slug}-${post.id}`,
-        slug: member.slug,
-        href: `/${member.slug}/xiaohongshu?post=${encodeURIComponent(post.id)}`,
-        post: { poster, title: post.title, text: post.text, date: post.date },
-      }];
-    });
-
-    return {
-      slug: member.slug,
-      tweets: sample(feedTweets, POOL_PER_SOURCE),
-      posts: sample(feedPosts, POOL_PER_SOURCE),
-      tikTokPosts: sample(feedTikTokPosts, POOL_PER_SOURCE),
-      xiaohongshuPosts: sample(feedXiaohongshuPosts, POOL_PER_SOURCE),
-      users: { twitter: twitterUser ?? undefined, instagram: instagramUser ?? undefined, tiktok: tikTokUser ?? undefined, xiaohongshu: xiaohongshu?.user },
-    };
-  }));
-
-  return {
-    tweets: sources.flatMap((source) => source.tweets),
-    posts: sources.flatMap((source) => source.posts),
-    tikTokPosts: sources.flatMap((source) => source.tikTokPosts),
-    xiaohongshuPosts: sources.flatMap((source) => source.xiaohongshuPosts),
-    users: Object.fromEntries(sources.map((source) => [source.slug, source.users])) as FeedUsers,
-  };
-}
 
 function SiteMark({ className = '' }: { className?: string }) {
   return (
@@ -149,8 +31,8 @@ function SiteMark({ className = '' }: { className?: string }) {
 
 export default async function GlobalLandingPage() {
   const members = await getUsers();
-  const feed = await getFeedPool(members);
-  const hasXiaohongshu = members.some((member) => member.accounts.xiaohongshu !== undefined);
+  const heroPosts = await getHeroPosts(members);
+  const heroMembers = Object.fromEntries(members.map(({ slug, name, avatar }) => [slug, { name, avatar }]));
 
   return (
     <HomeEntry>
@@ -183,39 +65,25 @@ export default async function GlobalLandingPage() {
                   {BUILD_COMMIT}
                 </a>
               )}
-              <div className="flex lg:hidden">
-                <ThemeToggle className="min-h-11 min-w-11" />
-              </div>
+              <ThemeToggle className="min-h-11 min-w-11" />
             </div>
           </nav>
         </header>
 
-        <section className="flex min-h-[calc(100svh-4rem)] flex-col overflow-hidden border-b border-border">
-          <div className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-12 px-4 py-12 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:gap-8">
-            <div className="flex flex-col gap-8">
-              <div className="flex flex-col gap-6">
-                <h1 className="hero-rise text-5xl font-black leading-none tracking-tight sm:text-7xl lg:text-6xl xl:text-7xl">
-                  <span className="block">Project</span>
-                  <span className={`block pb-2 sm:whitespace-nowrap ${gradientText}`}>Suzuhana Moe</span>
-                </h1>
-                <p className="hero-rise max-w-xl text-lg leading-8 text-muted-foreground [animation-delay:120ms]">
-                  这里保存了 22/7 成员在{hasXiaohongshu ? ' X、Instagram、TikTok 和小红书' : ' X、Instagram 和 TikTok'}发布的帖子、照片和视频。即使原账号已停用，也可以在这里查阅。
-                </p>
-              </div>
-              <div className="hero-rise flex flex-wrap items-center gap-4 [animation-delay:240ms]">
-                <ScrollToButton targetId="archives" className={buttonVariants({ variant: 'outline', size: 'lg', className: 'border-border! shadow-xs motion-safe:active:scale-[0.97]' })}>
-                  浏览存档
-                  <span className="scroll-cue">
-                    <ArrowDown aria-hidden="true" className="text-muted-foreground transition duration-(--archive-motion-base) group-hover/button:text-foreground motion-safe:group-hover/button:translate-y-0.5 motion-safe:group-focus-visible/button:translate-y-0.5" />
-                  </span>
-                </ScrollToButton>
-              </div>
-            </div>
-
-            <div className="hero-rise w-full max-w-md justify-self-center [animation-delay:200ms] lg:justify-self-end">
-              <HomePostFeed {...feed} />
-            </div>
+        <section className="flex min-h-[calc(100svh-4rem)] flex-col border-b border-border bg-white px-4 pb-6 dark:bg-black sm:pb-8">
+          <h1 className="sr-only">Project Suzuhana Moe</h1>
+          <div className="flex flex-1 items-center justify-center pb-8 pt-12">
+            {heroPosts.length > 0 ? <HomeHero posts={heroPosts} members={heroMembers} /> : null}
           </div>
+          <ScrollToButton
+            targetId="archives"
+            className={cn(buttonVariants({ variant: 'ghost' }), 'self-center rounded-full font-normal text-muted-foreground hover:bg-transparent hover:text-foreground focus-visible:text-foreground motion-safe:active:scale-[0.97] dark:border-transparent')}
+          >
+            浏览成员存档
+            <span className="scroll-cue">
+              <ArrowDown aria-hidden="true" className="transition-transform duration-(--archive-motion-base) motion-safe:group-hover/button:translate-y-0.5 motion-safe:group-focus-visible/button:translate-y-0.5" />
+            </span>
+          </ScrollToButton>
         </section>
 
         <main id="archives" className="mx-auto flex w-full max-w-6xl flex-1 scroll-mt-16 flex-col gap-12 px-4 py-16 sm:px-6">

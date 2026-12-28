@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { useReducedMotion } from "framer-motion";
 import { ArrowUp } from "lucide-react";
 import { ARCHIVE_SCROLL_TO_TOP_EVENT } from "@/lib/ui-events";
@@ -9,6 +10,8 @@ import ThemeToggle from "./ThemeToggle";
 export default function FloatingActions() {
   const [showTopBtn, setShowTopBtn] = useState(false);
   const prefersReducedMotion = useReducedMotion();
+  // The homepage header has its own toggle at every width.
+  const isHome = usePathname() === "/";
   const topLabel = "返回顶部";
 
   useEffect(() => {
@@ -28,9 +31,11 @@ export default function FloatingActions() {
 
   return (
     <div className="pointer-events-none fixed bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))] right-6 z-50 flex flex-col gap-3 lg:bottom-6">
-      <div className="hidden lg:flex">
-        <ThemeToggle className="pointer-events-auto border border-border bg-card shadow-sm" />
-      </div>
+      {isHome ? null : (
+        <div className="hidden lg:flex">
+          <ThemeToggle className="pointer-events-auto border border-border bg-card shadow-sm" />
+        </div>
+      )}
 
       <div className={showTopBtn ? "flex" : "hidden lg:flex"} inert={!showTopBtn}>
         <button
