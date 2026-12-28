@@ -103,6 +103,8 @@ export interface InstagramPost {
   media?: InstagramMediaItem[];
   in_grid?: boolean;
   is_reel?: boolean;
+  /** The photo itself has a white frame, which cropped thumbnails zoom past. */
+  framed?: boolean;
 }
 
 export interface InstagramHighlightItem extends InstagramMediaItem {
@@ -729,13 +731,22 @@ export const getTweetCalendarData = cache(async (slug: string): Promise<TweetCal
   };
 });
 
+/**
+ * Members who used to publish every photo with a white frame drawn into it,
+ * about 2.5% on each side, and the day of the last such post.
+ */
+const FRAMED_UNTIL: Record<string, string> = { kanae: "2020-01-22" };
+
 export const getInstagramPosts = cache(async (slug: string): Promise<InstagramPost[]> => {
   try {
     const loader = archiveRegistry[slug]?.instagram?.posts;
     if (!loader) return [];
     const value = await loadJson<InstagramPost[] | { posts?: InstagramPost[] }>(loader);
     const posts = Array.isArray(value) ? value : value.posts ?? [];
-    return [...posts].sort((a, b) => b.id.localeCompare(a.id));
+    const framedUntil = FRAMED_UNTIL[slug] ?? "";
+    return posts
+      .map((post) => post.id.slice(0, 10) <= framedUntil ? { ...post, framed: true } : post)
+      .sort((a, b) => b.id.localeCompare(a.id));
   } catch {
     console.warn(`Instagram posts not found for ${slug}`);
     return [];

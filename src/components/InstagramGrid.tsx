@@ -8,6 +8,7 @@ import RichText from "@/components/RichText";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import type { InstagramMediaItem, InstagramPost } from "@/lib/api";
 import { formatArchiveDate } from "@/lib/archive-date";
+import { FRAME_CROP } from "@/lib/frame-crop";
 import { cn } from "@/lib/utils";
 import { useArchiveDialog } from "./useArchiveDialog";
 import closeStyles from "./ArchiveDialogClose.module.css";
@@ -91,7 +92,8 @@ function GridItem({ post, onClick, reels }: { post: InstagramPost; onClick: (but
         alt=""
         loading="lazy"
         onError={() => setIsError(true)}
-        className="h-full w-full object-cover transition-transform motion-safe:group-hover:scale-105"
+        // The transform stacks with the hover zoom, which uses the scale property.
+        className={cn("h-full w-full object-cover transition-transform motion-safe:group-hover:scale-105", post.framed && FRAME_CROP)}
       />
       <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" />
       <div className="absolute top-2 right-2 flex gap-2 z-10">
