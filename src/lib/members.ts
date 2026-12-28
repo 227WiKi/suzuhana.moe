@@ -13,6 +13,11 @@ export interface Member {
 
 
   bio?: string; 
+
+  /** Shown above that platform's posts, e.g. when the backup is incomplete. */
+  archiveNotices?: {
+    instagram?: string;
+  };
 }
 
 export const MEMBERS: Member[] = [
@@ -62,7 +67,10 @@ export const MEMBERS: Member[] = [
       instagram: 'luna.shijo',
       blog: 'https://blog.227wiki.eu.org/categories/%E6%88%90%E5%91%98%E5%8D%9A%E5%AE%A2/%E5%9B%9B%E6%9D%A1%E6%9C%88/',
     },
-    bio: "お月様のように皆さんを照らせる存在でありたいです"
+    bio: "お月様のように皆さんを照らせる存在でありたいです",
+    archiveNotices: {
+      instagram: "此成员的 Instagram 备份存在缺失，当前归档并非在其毕业前重新完整抓取。",
+    },
   },
   {
     slug: "mao",

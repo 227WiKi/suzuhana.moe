@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import ArchiveEmptyState from "@/components/ArchiveEmptyState";
+import ArchiveNotice from "@/components/ArchiveNotice";
 import { getInstagramHighlights, getInstagramPosts, getUserData } from "@/lib/api";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -46,6 +47,7 @@ export default async function InstagramPage({ params, searchParams }: PageProps)
 
   if (!userData) return notFound();
 
+  const notice = getMemberBySlug(slug)?.archiveNotices?.instagram;
   const hasReels = posts.some((post) => post.is_reel === true);
   const initialHighlightId = highlights.find((highlight) => highlight.id === query.highlight)?.id;
   const initialPostId = initialHighlightId ? undefined : query.post;
@@ -73,6 +75,9 @@ export default async function InstagramPage({ params, searchParams }: PageProps)
   return (
     <div className="w-full py-4">
       <InstagramProfile userData={userData} />
+
+      {/* The profile leaves 32px below itself; half of that keeps the note attached to it. */}
+      {notice ? <ArchiveNotice className="-mt-4 mb-6">{notice}</ArchiveNotice> : null}
 
       {highlights.length > 0 && (
         <InstagramHighlights
