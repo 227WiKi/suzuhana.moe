@@ -73,11 +73,11 @@ function pickNext(posts: HeroPost[], current: HeroPost, seen: Set<string>) {
 const capsuleClass = "relative inline-flex h-[1.24em] items-center border-(length:--edge) p-[0.15em] shadow-[0_4px_14px_-2px_rgb(0_0_0/6%)] transition-[filter,box-shadow] after:absolute after:-inset-x-px after:-inset-y-[0.18em] hover:shadow-md hover:brightness-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent dark:hover:brightness-125 [--edge:1px] md:[--edge:1.5px]";
 const neutralTone = "border-border bg-card";
 const labelClass = "text-[0.72em] tracking-[-0.01em]";
-// The box at the start of every capsule. It fills the height inside the
-// capsule's padding, so the gap above, below and to its left is always that
-// same 0.15em. Its corners share a centre with the capsule's 0.36em corners.
-const tileClass = "relative flex aspect-square h-full shrink-0 items-center justify-center overflow-hidden rounded-[calc(0.21em-var(--edge))]";
-const imageClass = "size-full object-cover";
+// Capsule height (1.24em) minus both edges and both 0.15em paddings.
+// Both dimensions are definite, and images are out of flow so their intrinsic
+// widths cannot affect WebKit's flex sizing. The corners stay concentric.
+const tileClass = "relative flex size-[calc(0.94em-2*var(--edge))] shrink-0 items-center justify-center overflow-hidden rounded-[calc(0.21em-var(--edge))]";
+const imageClass = "absolute inset-0 size-full object-cover";
 const insetRing = "after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:ring-1 after:ring-black/10 after:ring-inset dark:after:ring-white/15";
 
 // The sentence appears in reading order, in milliseconds: a capsule comes in
@@ -226,7 +226,9 @@ export default function HomeHero({ posts, members }: { posts: HeroPost[]; member
         {/* A new key restarts the motion from scratch, even halfway through. */}
         <Fragment key={swaps}>
           <Capsule at={plan[0].capsule} href={`/${current.slug}`} className="rounded-full pr-[0.44em]">
-            <img src={member.avatar} alt="" className={cn(tileClass, "rounded-full object-cover")} />
+            <span className={cn(tileClass, "rounded-full")}>
+              <img src={member.avatar} alt="" className={imageClass} />
+            </span>
             <span className="text-[0.76em] tracking-[-0.01em]">{member.name}</span>
           </Capsule>
           <Word {...typed(0)} />
